@@ -34,8 +34,7 @@ export function GenreWorkCard({
         <h3>{work.title}</h3>
         <p>{work.creator}</p>
         <div className="discoveryMeta">
-          <span>H-IT SCORE</span>
-          <b>{work.score}</b>
+          <span>詳細を見る</span>
         </div>
       </div>
     </TrackedLink>

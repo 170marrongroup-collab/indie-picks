@@ -1,6 +1,8 @@
 import Link from "next/link";
 
 export function Footer() {
+  const year = new Date().getFullYear();
+
   return (
     <footer className="siteFooter">
       <div className="wrap">
@@ -14,8 +16,12 @@ export function Footer() {
           <Link href="/terms">利用規約</Link>
           <Link href="/privacy">プライバシーポリシー</Link>
           <Link href="/about">運営者情報 / お問い合わせ</Link>
+          <Link href="/editorial-policy">編集方針・掲載基準</Link>
+          <Link href="/score-policy">スコア算出基準</Link>
+          <Link href="/takedown">掲載停止の依頼</Link>
+          <Link href="/report">権利侵害・非同意の通報</Link>
         </nav>
-        <p className="footerCopy">© 2026 H-IT / H-ITEM TREND</p>
+        <p className="footerCopy">© {year} H-IT / H-ITEM TREND</p>
       </div>
     </footer>
   );

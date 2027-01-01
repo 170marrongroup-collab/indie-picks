@@ -61,7 +61,7 @@ function WorkCard({
 
         <div className="discoveryMeta">
           <span>{metric}</span>
-          <b>{work.score}</b>
+          <b>詳細</b>
         </div>
       </div>
     </TrackedLink>

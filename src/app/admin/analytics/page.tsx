@@ -40,6 +40,13 @@ type Analytics = {
     ctr7: number;
     ctr30: number;
   }[];
+  earnings?: {
+    id: string;
+    month: string;
+    platform: string;
+    amount_yen: number;
+    note: string | null;
+  }[];
 };
 
 export default function AnalyticsPage() {
@@ -47,6 +54,10 @@ export default function AnalyticsPage() {
   const [data, setData] = useState<Analytics | null>(null);
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
+  const [earnMonth, setEarnMonth] = useState(new Date().toISOString().slice(0, 7));
+  const [earnPlatform, setEarnPlatform] = useState("FANZA");
+  const [earnAmount, setEarnAmount] = useState("");
+  const [earnNote, setEarnNote] = useState("");
 
   async function load() {
     setLoading(true);
@@ -157,7 +168,7 @@ export default function AnalyticsPage() {
           <>
             <section style={summaryGrid}>
               <MetricCard
-                label="7日 詳細クリック"
+                label="7日 詳細閲覧"
                 value={data.totals.detail7}
               />
               <MetricCard
@@ -256,7 +267,7 @@ export default function AnalyticsPage() {
                         "#34343d",
                     }}
                   />
-                  詳細クリック
+                  詳細閲覧
                 </span>
 
                 <span>
@@ -481,18 +492,72 @@ export default function AnalyticsPage() {
               </div>
             </section>
 
+            <section style={sectionStyle}>
+              <div style={sectionHead}>
+                <div>
+                  <p style={kicker}>CONFIRMED EARNINGS</p>
+                  <h2 style={sectionTitle}>月次の確定報酬</h2>
+                </div>
+              </div>
+              <p style={{ color: "#888", fontSize: 12, lineHeight: 1.7 }}>
+                クリック数と確定報酬は分けて管理します。各販売元の管理画面で確認した月次報酬を手入力してください。個人単位の追跡はしません。
+              </p>
+              <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit,minmax(140px,1fr))" }}>
+                <input value={earnMonth} onChange={(e) => setEarnMonth(e.target.value)} type="month" style={buttonDark} />
+                <select value={earnPlatform} onChange={(e) => setEarnPlatform(e.target.value)} style={buttonDark}>
+                  <option>FANZA</option>
+                  <option>Pcolle</option>
+                  <option>MyFans</option>
+                  <option>FC2</option>
+                </select>
+                <input value={earnAmount} onChange={(e) => setEarnAmount(e.target.value)} placeholder="円" style={buttonDark} />
+                <input value={earnNote} onChange={(e) => setEarnNote(e.target.value)} placeholder="メモ" style={buttonDark} />
+                <button
+                  style={buttonPink}
+                  onClick={async () => {
+                    const response = await fetch("/api/admin/earnings", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        month: `${earnMonth}-01`,
+                        platform: earnPlatform,
+                        amountYen: Number(earnAmount),
+                        note: earnNote,
+                      }),
+                    });
+                    const body = await response.json();
+                    if (!response.ok) {
+                      setStatus(body.error || "保存に失敗しました。");
+                      return;
+                    }
+                    setStatus("確定報酬を保存しました。");
+                    await load();
+                  }}
+                >
+                  保存
+                </button>
+              </div>
+              <div style={{ marginTop: 14, display: "grid", gap: 8 }}>
+                {(data.earnings ?? []).map((row) => (
+                  <div key={row.id} style={{ color: "#bbb", fontSize: 12 }}>
+                    {row.month.slice(0, 7)} / {row.platform} / ¥{row.amount_yen.toLocaleString("ja-JP")}
+                    {row.note ? ` / ${row.note}` : ""}
+                  </div>
+                ))}
+              </div>
+            </section>
+
             <p
               style={{
                 color: "#666",
-                fontSize: 10,
+                fontSize: 12,
                 lineHeight: 1.7,
                 marginTop: 18,
               }}
             >
-              CTR =
-              販売ページクリック ÷
-              詳細クリック。
-              詳細クリックが0の場合は0%表示です。
+              CTR = 販売ページクリック ÷ 詳細ページ閲覧。Xなどから作品ページへ直接来た場合も閲覧を分母にします。
+              閲覧が0の場合は0%表示です。Pcolle公式パーツ内のクリックは計測できないため、PcolleのCTRには含まれません。
+              集計は作品・販売元単位で、個人の行動履歴としては扱いません。
             </p>
           </>
         )}

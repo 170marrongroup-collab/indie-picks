@@ -18,8 +18,8 @@ type WorkRow = {
 };
 
 type ClickRow = {
-  work_id: string;
-  source: "detail" | "affiliate";
+  work_id: string | null;
+  source: "detail" | "affiliate" | "view";
   created_at: string;
 };
 
@@ -119,6 +119,7 @@ export async function GET() {
     }
 
     for (const click of clicks) {
+      if (!click.work_id) continue;
       const item = perWork.get(click.work_id) ?? {
         detail7: 0,
         affiliate7: 0,
@@ -128,7 +129,7 @@ export async function GET() {
 
       const created = new Date(click.created_at);
 
-      if (click.source === "detail") {
+      if (click.source === "view" || click.source === "detail") {
         item.detail30 += 1;
         if (created >= since7) item.detail7 += 1;
       }
@@ -144,7 +145,7 @@ export async function GET() {
       const day = daily.get(key);
 
       if (day) {
-        if (click.source === "detail") day.detail += 1;
+        if (click.source === "detail" || click.source === "view") day.detail += 1;
         if (click.source === "affiliate") day.affiliate += 1;
       }
     }
@@ -258,8 +259,18 @@ export async function GET() {
       })
     );
 
+    let earnings: unknown[] = [];
+    try {
+      earnings = await supabase(
+        "platform_earnings?select=id,month,platform,amount_yen,note&order=month.desc&limit=48"
+      );
+    } catch {
+      earnings = [];
+    }
+
     return NextResponse.json({
       generatedAt: now.toISOString(),
+      earnings,
       totals: {
         ...totals,
         ctr7:

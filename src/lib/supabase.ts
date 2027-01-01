@@ -24,10 +24,19 @@ type RawWork = {
   sample_embed_url?: string | null;
   duration_minutes?: number | null;
   floor_slug?: string | null;
-  creators: { name: string } | { name: string }[] | null;
+  rating?: number | string | null;
+  list_price?: number | null;
+  sale_ends_at?: string | null;
+  review_comment?: string | null;
+  updated_at?: string | null;
+  price_fetched_at?: string | null;
+  creators: { name: string; slug?: string } | { name: string; slug?: string }[] | null;
   platforms:
     | { name: string; slug: string }
     | { name: string; slug: string }[]
+    | null;
+  work_genres?:
+    | { genres: { name: string; slug: string } | { name: string; slug: string }[] | null }[]
     | null;
 };
 
@@ -81,7 +90,7 @@ async function supabaseFetch<T>(path: string, init?: RequestInit): Promise<T> {
       Accept: "application/json",
       ...(init?.headers ?? {}),
     },
-    cache: "no-store",
+    next: { revalidate: 300 },
   });
 
   if (!response.ok) {
@@ -92,13 +101,19 @@ async function supabaseFetch<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+function allowMock() {
+  return usingMock() && process.env.NODE_ENV !== "production";
+}
+
 async function withFallback<T>(loader: () => Promise<T>, fallback: T): Promise<T> {
-  if (usingMock()) return fallback;
+  const empty = (Array.isArray(fallback) ? [] : null) as T;
+  if (allowMock()) return fallback;
+  if (usingMock()) return empty;
   try {
     return await loader();
   } catch (error) {
     console.error("[supabase]", error);
-    return fallback;
+    return empty;
   }
 }
 
@@ -121,10 +136,16 @@ function platformLabel(platform: { name: string; slug: string } | null) {
 }
 
 function toWork(row: RawWork, overrideScore?: number | string | null): Work {
-  const creator = one(row.creators)?.name ?? "Creator";
+  const creatorRow = one(row.creators);
+  const creator = creatorRow?.name ?? "Creator";
   const platform = one(row.platforms);
   const rawScore = overrideScore ?? row.score ?? 0;
   const score = typeof rawScore === "string" ? Number(rawScore) : rawScore;
+  const ratingRaw = row.rating;
+  const rating = typeof ratingRaw === "string" ? Number(ratingRaw) : ratingRaw ?? null;
+  const genres = (row.work_genres ?? [])
+    .map((link) => one(link.genres))
+    .filter((genre): genre is { name: string; slug: string } => Boolean(genre?.slug));
 
   return {
     id: row.id,
@@ -134,7 +155,9 @@ function toWork(row: RawWork, overrideScore?: number | string | null): Work {
     tag: row.published_at ? "新着" : row.is_indie ? "個人撮影" : "作品",
     score: Number.isFinite(score) ? Math.round(score) : 0,
     price: yen(row.price),
-    note: row.description ?? "作品情報を準備中です。",
+    note: row.description && row.description !== "作品情報を準備中です。"
+      ? row.description
+      : "",
     affiliateUrl: row.affiliate_url,
     imageUrl: row.image_url,
     publishedAt: row.published_at,
@@ -144,11 +167,20 @@ function toWork(row: RawWork, overrideScore?: number | string | null): Work {
     sampleUrl: row.sample_embed_url || row.sample_url,
     durationMinutes: row.duration_minutes ?? null,
     floorSlug: row.floor_slug ?? null,
+    rating: Number.isFinite(rating) ? Number(rating) : null,
+    listPrice: row.list_price ?? null,
+    saleEndsAt: row.sale_ends_at ?? null,
+    reviewComment: row.review_comment ?? null,
+    priceYen: row.price,
+    creatorSlug: creatorRow?.slug ?? null,
+    genres,
+    updatedAt: row.updated_at ?? null,
+    priceFetchedAt: row.price_fetched_at ?? null,
   };
 }
 
 const WORK_SELECT =
-  "id,slug,title,description,image_url,affiliate_url,price,score,published_at,created_at,is_indie,sample_url,sample_embed_url,duration_minutes,floor_slug,creators(name),platforms(name,slug)";
+  "id,slug,title,description,image_url,affiliate_url,price,score,published_at,created_at,updated_at,is_indie,sample_url,sample_embed_url,duration_minutes,floor_slug,rating,list_price,sale_ends_at,review_comment,price_fetched_at,creators(name,slug),platforms(name,slug),work_genres(genres(name,slug))";
 
 const WORK_SELECT_LEGACY =
   "id,slug,title,description,image_url,affiliate_url,price,score,published_at,created_at,is_indie,sample_url,creators(name),platforms(name,slug)";
@@ -160,7 +192,7 @@ async function fetchWorks(query: string): Promise<RawWork[]> {
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    if (!/sample_embed_url|duration_minutes|floor_slug/.test(message)) throw error;
+    if (!/sample_embed_url|duration_minutes|floor_slug|rating|list_price|sale_ends_at|review_comment|price_fetched_at|work_genres/.test(message)) throw error;
     return supabaseFetch<RawWork[]>(
       query.replace("__SELECT__", encodeURIComponent(WORK_SELECT_LEGACY))
     );
@@ -273,16 +305,24 @@ export async function getSampleWorks(limit = 60): Promise<Work[]> {
 
 export async function getWorkSlugs(
   limit = 5000
-): Promise<{ slug: string; published_at: string | null; created_at: string }[]> {
+): Promise<{ slug: string; published_at: string | null; created_at: string; updated_at?: string | null }[]> {
   return withFallback(
-    () =>
-      supabaseFetch(
-        `works?select=slug,published_at,created_at&is_active=eq.true&order=created_at.desc&limit=${limit}`
-      ),
+    async () => {
+      try {
+        return await supabaseFetch(
+          `works?select=slug,published_at,created_at,updated_at&is_active=eq.true&order=created_at.desc&limit=${limit}`
+        );
+      } catch {
+        return supabaseFetch(
+          `works?select=slug,published_at,created_at&is_active=eq.true&order=created_at.desc&limit=${limit}`
+        );
+      }
+    },
     mockWorks.map((work) => ({
       slug: work.slug,
       published_at: work.publishedAt,
       created_at: work.publishedAt ?? new Date().toISOString(),
+      updated_at: work.updatedAt ?? work.publishedAt,
     }))
   );
 }
@@ -391,6 +431,81 @@ export async function getMyFansCreators(limit = 12): Promise<Creator[]> {
   return creators
     .filter((creator) => creator.platformSlug === "myfans" || creator.isFeatured)
     .slice(0, limit);
+}
+
+export async function getCatalogWorks(options: {
+  q?: string;
+  platform?: string;
+  maxPrice?: number;
+  sampleOnly?: boolean;
+  sort?: "score" | "new" | "price";
+  offset?: number;
+  limit?: number;
+}): Promise<Work[]> {
+  const limit = options.limit ?? 24;
+  const offset = options.offset ?? 0;
+  const mockFiltered = () => {
+    let works = options.sort === "new" ? mockLatestWorks() : mockWorksSortedByScore();
+    if (options.q) {
+      const needle = options.q.toLowerCase();
+      works = works.filter(
+        (work) =>
+          work.title.toLowerCase().includes(needle) ||
+          work.creator.toLowerCase().includes(needle)
+      );
+    }
+    if (options.platform) {
+      works = works.filter((work) => work.platformSlug === options.platform);
+    }
+    if (options.maxPrice) {
+      works = works.filter((work) => (work.priceYen ?? 0) > 0 && (work.priceYen ?? 0) <= options.maxPrice!);
+    }
+    if (options.sampleOnly) works = works.filter((work) => Boolean(work.sampleUrl));
+    if (options.sort === "price") {
+      works = [...works].sort((a, b) => (a.priceYen ?? 999999) - (b.priceYen ?? 999999));
+    }
+    return works.slice(offset, offset + limit);
+  };
+
+  return withFallback(async () => {
+    const filters = ["is_active=eq.true"];
+    if (options.maxPrice) filters.push(`price=lte.${options.maxPrice}`);
+    if (options.sampleOnly) filters.push("sample_url=not.is.null");
+    if (options.platform) {
+      const platforms = await supabaseFetch<{ id: string }[]>(
+        `platforms?select=id&slug=eq.${encodeURIComponent(options.platform)}&limit=1`
+      );
+      if (!platforms[0]?.id) return [];
+      filters.push(`platform_id=eq.${platforms[0].id}`);
+    }
+    if (options.q) {
+      const q = encodeURIComponent(`*${options.q}*`);
+      const creators = await supabaseFetch<{ id: string }[]>(
+        `creators?select=id&name=ilike.${q}&limit=40`
+      );
+      const creatorIds = creators.map((row) => row.id);
+      if (creatorIds.length) {
+        filters.push(`or=(title.ilike.${q},creator_id.in.(${creatorIds.join(",")}))`);
+      } else {
+        filters.push(`title.ilike.${q}`);
+      }
+    }
+    const order =
+      options.sort === "new"
+        ? "published_at.desc.nullslast,created_at.desc"
+        : options.sort === "price"
+          ? "price.asc.nullslast"
+          : "score.desc.nullslast,created_at.desc";
+    const rows = await fetchWorks(
+      `works?select=__SELECT__&${filters.join("&")}&order=${order}&offset=${offset}&limit=${limit}`
+    );
+    return rows.map((row) => toWork(row));
+  }, mockFiltered());
+}
+
+export async function getRelatedWorks(work: Work, limit = 6): Promise<Work[]> {
+  const latest = await getTopWorks(24);
+  return latest.filter((item) => item.id !== work.id).slice(0, limit);
 }
 
 export async function getGenres(): Promise<Genre[]> {

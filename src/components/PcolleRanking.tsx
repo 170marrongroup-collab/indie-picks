@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { PrNotice } from "@/components/PrNotice";
 
 type PcolleRankingProps = {
@@ -21,6 +21,16 @@ export function PcolleRanking({
   category = "0",
   direction = "horizontal",
 }: PcolleRankingProps) {
+  const [mobile, setMobile] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 759px)");
+    const sync = () => setMobile(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+
   useEffect(() => {
     if (document.getElementById(SCRIPT_ID)) return;
 
@@ -32,13 +42,16 @@ export function PcolleRanking({
     document.body.appendChild(script);
   }, []);
 
+  const resolvedDirection = mobile ? "vertical" : direction;
+
   return (
     <div className="pcolleWidgetShell">
       <div
+        key={resolvedDirection}
         className="pcolle-parts"
         data-affiliatecategory={category}
         data-affiliatecount={String(count)}
-        data-affiliatedirection={direction}
+        data-affiliatedirection={resolvedDirection}
         data-affiliateheight={String(height)}
         data-affiliateid={AFFILIATE_ID}
         data-affiliatetype={type}

@@ -25,6 +25,7 @@ type WorkRow = {
   genre_ids: string[];
   platforms: { name: string; slug: string } | { name: string; slug: string }[] | null;
   creators: { name: string } | { name: string }[] | null;
+  review_comment?: string | null;
 };
 
 type Form = {
@@ -250,6 +251,7 @@ export default function AdminWorksPage() {
       sourceRankType: editing.source_rank_type,
       score: Number(editing.score ?? 0),
       genreIds: editing.genre_ids,
+      reviewComment: editing.review_comment ?? "",
     });
 
     setEditing(null);
@@ -501,6 +503,15 @@ export default function AdminWorksPage() {
                   閉じる
                 </button>
               </div>
+
+              <label style={label}>おすすめコメント</label>
+              <textarea
+                value={editing.review_comment ?? ""}
+                onChange={(e) =>
+                  setEditing({ ...editing, review_comment: e.target.value })
+                }
+                style={{ ...input, minHeight: 76 }}
+              />
 
               <label style={label}>タイトル</label>
               <textarea

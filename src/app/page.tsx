@@ -12,6 +12,7 @@ import {
   type Work,
 } from "@/lib/supabase";
 import { formatDuration } from "@/lib/sample";
+import { RecentlyViewed } from "@/components/RecentlyViewed";
 
 function VideoCard({
   work,
@@ -47,7 +48,7 @@ function VideoCard({
         <p>{work.creator}</p>
         <div className="discoveryMeta">
           <span>{work.price}</span>
-          <b>{work.score}</b>
+          <b>{work.publishedAt ? work.publishedAt.slice(0, 10) : work.platform}</b>
         </div>
       </div>
     </TrackedLink>
@@ -80,20 +81,8 @@ export default async function Home() {
       <section className="discoveryShelf wrap">
         <div className="discoveryShelfHead">
           <div>
-            <p className="kicker">FREE SAMPLE</p>
-            <h2>無料サンプル動画</h2>
-          </div>
-          <Link href="/free">もっと見る →</Link>
-        </div>
-        <p className="shelfNote">公式に許可されたサンプルだけを表示します。カードにカーソルを乗せるとプレビューできます。</p>
-        <FreeSampleRanking limit={8} />
-      </section>
-
-      <section className="discoveryShelf wrap">
-        <div className="discoveryShelfHead">
-          <div>
             <p className="kicker">POPULAR</p>
-            <h2>人気動画</h2>
+            <h2>人気ランキング</h2>
           </div>
           <Link href="/ranking">もっと見る →</Link>
         </div>
@@ -102,6 +91,18 @@ export default async function Home() {
             <VideoCard key={work.id} work={work} rank={index + 1} />
           ))}
         </div>
+      </section>
+
+      <section className="discoveryShelf wrap">
+        <div className="discoveryShelfHead">
+          <div>
+            <p className="kicker">FREE SAMPLE</p>
+            <h2>無料サンプル動画</h2>
+          </div>
+          <Link href="/free">もっと見る →</Link>
+        </div>
+        <p className="shelfNote">公式に許可されたサンプルだけを表示します。カードをタップするとプレビューできます。</p>
+        <FreeSampleRanking limit={8} />
       </section>
 
       <section className="discoveryShelf wrap">
@@ -119,21 +120,25 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="discoveryShelf wrap">
-        <div className="discoveryShelfHead">
-          <div>
-            <p className="kicker">MYFANS</p>
-            <h2>注目クリエイター</h2>
+      {myfans.length ? (
+        <section className="discoveryShelf wrap">
+          <div className="discoveryShelfHead">
+            <div>
+              <p className="kicker">MYFANS</p>
+              <h2>注目クリエイター</h2>
+            </div>
+            <Link href="/creators">もっと見る →</Link>
           </div>
-          <Link href="/creators">もっと見る →</Link>
-        </div>
-        <p className="shelfNote">【PR】MyFansへのリンクはアフィリエイト広告です。画像は掲載許可がある場合のみ表示します。</p>
-        <div className="creatorVideoGrid">
-          {myfans.map((creator, index) => (
-            <CreatorCard key={creator.id} creator={creator} rank={index + 1} />
-          ))}
-        </div>
-      </section>
+          <p className="shelfNote">【PR】MyFansへのリンクはアフィリエイト広告です。画像は掲載許可がある場合のみ表示します。</p>
+          <div className="creatorVideoGrid">
+            {myfans.map((creator, index) => (
+              <CreatorCard key={creator.id} creator={creator} rank={index + 1} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <RecentlyViewed />
 
       <section className="discoveryShelf wrap">
         <div className="discoveryShelfHead">

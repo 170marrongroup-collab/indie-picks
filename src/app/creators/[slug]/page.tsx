@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { WorkCard } from "@/components/WorkCard";
+import { TrackedLink } from "@/components/TrackedLink";
 import { getCreatorBySlug, getWorksByCreatorName } from "@/lib/supabase";
 
 export default async function CreatorDetailPage({
@@ -36,19 +37,21 @@ export default async function CreatorDetailPage({
 
             <h1>{creator.name}</h1>
             <p className="creatorDetailBio">
-              {creator.description ?? "プロフィール情報を準備中です。"}
+              {creator.description ?? ""}
             </p>
 
             <div className="creatorDetailActions">
               {creator.affiliateUrl ? (
-                <a
+                <TrackedLink
+                  creatorId={creator.id}
+                  workId={works[0]?.id}
+                  source="affiliate"
                   href={creator.affiliateUrl}
                   className="primary"
-                  target="_blank"
-                  rel="sponsored nofollow noopener noreferrer"
+                  external
                 >
-                  【PR】クリエイターページを見る
-                </a>
+                  【PR】{creator.platformSlug === "myfans" ? "MyFans" : "販売元"}で続きを見る（外部サイト）
+                </TrackedLink>
               ) : null}
               <Link href="/creators" className="secondary">
                 クリエイター一覧へ
@@ -75,7 +78,7 @@ export default async function CreatorDetailPage({
         ) : (
           <div className="creatorDetailPlaceholder">
             <strong>作品を準備中です</strong>
-            <p>管理画面から作品を登録すると、ここに表示されます。</p>
+            <p>作品が登録され次第、ここに表示します。</p>
           </div>
         )}
       </section>

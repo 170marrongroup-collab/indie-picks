@@ -207,12 +207,17 @@ export async function GET() {
   }
 
   try {
-    const [works, links] = await Promise.all([
-      sb(
+    let works;
+    try {
+      works = await sb(
+        "works?select=id,slug,external_id,title,image_url,affiliate_url,score,price,is_active,is_indie,sample_url,source_rank,source_rank_type,published_at,created_at,review_comment,platforms(name,slug),creators(name)&order=created_at.desc&limit=300"
+      );
+    } catch {
+      works = await sb(
         "works?select=id,slug,external_id,title,image_url,affiliate_url,score,price,is_active,is_indie,sample_url,source_rank,source_rank_type,published_at,created_at,platforms(name,slug),creators(name)&order=created_at.desc&limit=300"
-      ),
-      sb("work_genres?select=work_id,genre_id"),
-    ]);
+      );
+    }
+    const links = await sb("work_genres?select=work_id,genre_id");
 
     const byWork = new Map<string, string[]>();
 

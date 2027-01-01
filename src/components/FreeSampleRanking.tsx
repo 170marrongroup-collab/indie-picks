@@ -35,8 +35,7 @@ function SampleCard({
         <h3>{work.title}</h3>
         <p>{work.creator}</p>
         <div className="discoveryMeta">
-          <span>H-IT SCORE</span>
-          <b>{work.score}</b>
+          <span>公式サンプル</span>
         </div>
       </div>
     </TrackedLink>
@@ -57,7 +56,7 @@ export async function FreeSampleRanking({
           <span className="futureIcon">▶</span>
           <div>
             <strong>無料サンプル作品を準備中</strong>
-            <p>sample_url が登録された作品が自動的にここへ表示されます。</p>
+            <p>公式サンプルがある作品が揃い次第、ここに表示します。</p>
           </div>
         </div>
       </div>

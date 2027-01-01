@@ -16,6 +16,15 @@ export type Work = {
   sampleUrl: string | null;
   durationMinutes: number | null;
   floorSlug: string | null;
+  rating?: number | null;
+  listPrice?: number | null;
+  saleEndsAt?: string | null;
+  reviewComment?: string | null;
+  priceYen?: number | null;
+  creatorSlug?: string | null;
+  genres?: { name: string; slug: string }[];
+  updatedAt?: string | null;
+  priceFetchedAt?: string | null;
 };
 
 export type MockCreator = {
@@ -65,6 +74,11 @@ export const mockWorks: Work[] = [
     sampleUrl: "mock-sample",
     durationMinutes: 28,
     floorSlug: "digital_doujin",
+    priceYen: 1980,
+    rating: 4.6,
+    listPrice: 2480,
+    priceFetchedAt: daysAgo(0),
+    creatorSlug: "studio-m",
   },
   {
     id: "22222222-2222-4222-8222-222222222222",
@@ -84,6 +98,10 @@ export const mockWorks: Work[] = [
     sampleUrl: "mock-sample",
     durationMinutes: 42,
     floorSlug: null,
+    priceYen: 1480,
+    rating: 4.4,
+    priceFetchedAt: daysAgo(0),
+    creatorSlug: "creator-a",
   },
   {
     id: "33333333-3333-4333-8333-333333333333",
@@ -103,6 +121,9 @@ export const mockWorks: Work[] = [
     sampleUrl: "mock-sample",
     durationMinutes: 18,
     floorSlug: null,
+    priceYen: 980,
+    priceFetchedAt: daysAgo(1),
+    creatorSlug: "creator-b",
   },
   {
     id: "44444444-4444-4444-8444-444444444444",
@@ -122,6 +143,9 @@ export const mockWorks: Work[] = [
     sampleUrl: null,
     durationMinutes: null,
     floorSlug: null,
+    priceYen: 1280,
+    priceFetchedAt: daysAgo(0),
+    creatorSlug: "creator-c",
   },
   {
     id: "55555555-5555-4555-8555-555555555555",
@@ -141,6 +165,10 @@ export const mockWorks: Work[] = [
     sampleUrl: "mock-sample",
     durationMinutes: 16,
     floorSlug: "videoa",
+    priceYen: 770,
+    listPrice: 990,
+    priceFetchedAt: daysAgo(0),
+    creatorSlug: "circle-lumen",
   },
   {
     id: "66666666-6666-4666-8666-666666666666",
@@ -160,6 +188,9 @@ export const mockWorks: Work[] = [
     sampleUrl: "mock-sample",
     durationMinutes: 35,
     floorSlug: null,
+    priceYen: 1280,
+    priceFetchedAt: daysAgo(1),
+    creatorSlug: "creator-d",
   },
   {
     id: "77777777-7777-4777-8777-777777777777",
@@ -179,6 +210,9 @@ export const mockWorks: Work[] = [
     sampleUrl: null,
     durationMinutes: 12,
     floorSlug: "videoc",
+    priceYen: 500,
+    priceFetchedAt: daysAgo(0),
+    creatorSlug: "creator-a",
   },
   {
     id: "88888888-8888-4888-8888-888888888888",
@@ -198,6 +232,9 @@ export const mockWorks: Work[] = [
     sampleUrl: null,
     durationMinutes: null,
     floorSlug: null,
+    priceYen: 1500,
+    priceFetchedAt: daysAgo(0),
+    creatorSlug: "creator-c",
   },
 ];
 

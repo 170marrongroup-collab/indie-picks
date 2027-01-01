@@ -15,10 +15,17 @@ export function SampleHover({
   if (!src) return null;
 
   return (
-    <div
-      className="sampleHover"
+    <button
+      type="button"
+      className={`sampleHover${active ? " isActive" : ""}`}
+      aria-label={`${title} のサンプルを再生`}
       onMouseEnter={() => setActive(true)}
       onMouseLeave={() => setActive(false)}
+      onClick={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        setActive((value) => !value);
+      }}
     >
       {active && isOfficialSampleEmbed(src) ? (
         <iframe
@@ -29,8 +36,8 @@ export function SampleHover({
           referrerPolicy="strict-origin-when-cross-origin"
         />
       ) : (
-        <span>▶ SAMPLE</span>
+        <span>タップで再生</span>
       )}
-    </div>
+    </button>
   );
 }

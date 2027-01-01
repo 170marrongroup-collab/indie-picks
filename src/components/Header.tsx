@@ -1,11 +1,20 @@
 import Link from "next/link";
 import { CategoryNav } from "@/components/CategoryNav";
 
-const links = [
+const desktopLinks = [
   { href: "/ranking", label: "人気" },
   { href: "/new", label: "新着" },
   { href: "/free", label: "無料動画" },
+  { href: "/genres", label: "ジャンル" },
   { href: "/creators", label: "クリエイター" },
+];
+
+const mobileLinks = [
+  { href: "/", label: "ホーム" },
+  { href: "/ranking", label: "検索" },
+  { href: "/genres", label: "ジャンル" },
+  { href: "/ranking", label: "ランキング" },
+  { href: "/creators", label: "作者" },
 ];
 
 export function Header() {
@@ -14,7 +23,7 @@ export function Header() {
       <div className="siteNoticeBar">
         <div className="wrap siteNoticeInner">
           <span>18歳以上向け</span>
-          <span>【PR】広告・アフィリエイトを含みます</span>
+          <span className="prBadge">【PR】広告・アフィリエイトを含みます</span>
         </div>
       </div>
       <header className="header">
@@ -27,7 +36,7 @@ export function Header() {
             </span>
           </Link>
           <nav className="desktopNav">
-            {links.map((link) => (
+            {desktopLinks.map((link) => (
               <Link key={link.href} href={link.href}>
                 {link.label}
               </Link>
@@ -37,9 +46,8 @@ export function Header() {
       </header>
       <CategoryNav />
       <nav className="mobileNav" aria-label="メイン">
-        <Link href="/">ホーム</Link>
-        {links.map((link) => (
-          <Link key={link.href} href={link.href}>
+        {mobileLinks.map((link) => (
+          <Link key={`${link.href}-${link.label}`} href={link.href}>
             {link.label}
           </Link>
         ))}

@@ -47,7 +47,7 @@ export default async function GenreRankingPage({
             <span className="futureIcon">#</span>
             <div>
               <strong>作品を準備中です</strong>
-              <p>管理画面からこのジャンルを設定してください。</p>
+              <p>このジャンルの作品が揃い次第、ここに表示します。</p>
             </div>
           </div>
         </div>

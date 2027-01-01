@@ -78,7 +78,7 @@ async function publicFetch<T>(path: string): Promise<T> {
         Authorization: `Bearer ${key}`,
         Accept: "application/json",
       },
-      cache: "no-store",
+      next: { revalidate: 300 },
     }
   );
 
@@ -110,7 +110,9 @@ function mockGenreWorks(slug: string, limit: number): GenreWork[] {
 }
 
 export async function getGenresWithCounts(): Promise<PublicGenre[]> {
-  if (!hasPublicSupabase()) return mockGenres;
+  if (!hasPublicSupabase()) {
+    return process.env.NODE_ENV !== "production" ? mockGenres : [];
+  }
 
   try {
     const [genres, links] = await Promise.all([
@@ -132,7 +134,7 @@ export async function getGenresWithCounts(): Promise<PublicGenre[]> {
       counts.get(row.genre_id)!.add(row.work_id);
     }
 
-    return genres.map((genre) => ({
+    const mapped = genres.map((genre) => ({
       id: genre.id,
       name: genre.name,
       slug: genre.slug,
@@ -141,6 +143,15 @@ export async function getGenresWithCounts(): Promise<PublicGenre[]> {
       isFeatured: Boolean(genre.is_featured),
       featuredDescription: genre.featured_description,
     }));
+
+    const deduped = new Map<string, PublicGenre>();
+    for (const genre of mapped) {
+      if (genre.workCount <= 0) continue;
+      const key = genre.name.trim().toLowerCase();
+      const current = deduped.get(key);
+      if (!current || genre.workCount > current.workCount) deduped.set(key, genre);
+    }
+    return [...deduped.values()];
   } catch (error) {
     console.error("[genre-ranking]", error);
     return [];
@@ -151,7 +162,9 @@ export async function getGenreBySlug(
   slug: string
 ): Promise<PublicGenre | null> {
   if (!hasPublicSupabase()) {
-    return mockGenres.find((genre) => genre.slug === slug) ?? null;
+    return process.env.NODE_ENV !== "production"
+      ? mockGenres.find((genre) => genre.slug === slug) ?? null
+      : null;
   }
 
   try {
@@ -179,7 +192,9 @@ export async function getGenreBySlug(
     };
   } catch (error) {
     console.error("[genre-ranking]", error);
-    return mockGenres.find((genre) => genre.slug === slug) ?? null;
+    return process.env.NODE_ENV !== "production"
+      ? mockGenres.find((genre) => genre.slug === slug) ?? null
+      : null;
   }
 }
 

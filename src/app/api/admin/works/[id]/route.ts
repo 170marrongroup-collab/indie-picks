@@ -120,6 +120,7 @@ export async function PATCH(
     }
     if ("isActive" in body) payload.is_active = Boolean(body.isActive);
     if ("score" in body) payload.score = nullableNumber(body.score);
+    if ("reviewComment" in body) payload.review_comment = text(body.reviewComment) || null;
 
     const rows = await sb(`works?id=eq.${encodeURIComponent(id)}`, {
       method: "PATCH",
