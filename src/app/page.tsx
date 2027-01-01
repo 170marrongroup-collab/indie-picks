@@ -1,9 +1,9 @@
-import Image from "next/image";
 import Link from "next/link";
 import { TrackedLink } from "@/components/TrackedLink";
 import { FreeSampleRanking } from "@/components/FreeSampleRanking";
 import { FeaturedGenreRanking } from "@/components/FeaturedGenreRanking";
 import { PcolleRanking } from "@/components/PcolleRanking";
+import { SensitiveThumb } from "@/components/SensitiveThumb";
 import {
   getCreators,
   getIndieTopWorks,
@@ -28,46 +28,21 @@ function CompactWorkCard({
       href={`/work/${work.slug}`}
       className="discoveryWorkCard"
     >
-      <div
-        className={`discoveryThumb ${
-          work.imageUrl ? "hasImage" : ""
-        }`}
-      >
-        {work.imageUrl ? (
-          <Image
-            src={work.imageUrl}
-            alt={work.title}
-            fill
-            sizes="(max-width: 700px) 46vw, 220px"
-            className="discoveryWorkImage"
-          />
-        ) : (
-          <div className="discoveryNoImage">
-            H-IT
-          </div>
-        )}
-
-        {rank ? (
-          <span className="rankPill">
-            #{rank}
-          </span>
-        ) : null}
-
-        {badge ? (
-          <span className="contentPill">
-            {badge}
-          </span>
-        ) : null}
-
-        <span className="sourcePill">
-          {work.platform}
-        </span>
+      <div className={`discoveryThumb ${work.imageUrl ? "hasImage" : ""}`}>
+        <SensitiveThumb
+          src={work.imageUrl}
+          alt={work.title}
+          sizes="(max-width: 700px) 46vw, 220px"
+          className="discoveryWorkImage"
+        />
+        {rank ? <span className="rankPill">#{rank}</span> : null}
+        {badge ? <span className="contentPill">{badge}</span> : null}
+        <span className="sourcePill">{work.platform}</span>
       </div>
 
       <div className="discoveryWorkBody">
         <h3>{work.title}</h3>
         <p>{work.creator}</p>
-
         <div className="discoveryMeta">
           <span>H-IT SCORE</span>
           <b>{work.score}</b>
@@ -95,195 +70,124 @@ function Shelf({
           <p className="kicker">{eyebrow}</p>
           <h2>{title}</h2>
         </div>
-
-        <Link href={href}>
-          もっと見る →
-        </Link>
+        <Link href={href}>もっと見る →</Link>
       </div>
-
       {children}
     </section>
   );
 }
 
 export default async function Home() {
-  const [
-    indieRanking,
-    ranking,
-    latest,
-    creators,
-  ] = await Promise.all([
+  const [indieRanking, ranking, latest, creators] = await Promise.all([
     getIndieTopWorks(10),
     getTopWorks(8),
     getLatestWorks(8),
     getCreators(),
   ]);
 
-  const creatorPreview =
-    creators.slice(0, 8);
+  const creatorPreview = creators.slice(0, 8);
+  const myfansWorks = latest.filter((work) => work.platformSlug === "myfans");
 
   return (
     <main className="discoveryHome">
-      {/* HERO */}
       <section className="compactHero">
         <div className="wrap">
-          <div className="compactHeroTop">
-            <div>
-              <p className="kicker">
-                H-ITEM TREND
-              </p>
+          <p className="kicker">H-ITEM TREND</p>
+          <h1>個人発信の作品を、スマホで見つける</h1>
+          <p className="lead">
+            同人・個人撮影・ファンクラブを横断して、今見たい作品とクリエイターを発見。
+          </p>
 
-              <h1>
-                個人発信のアダルト作品を見つける場所
-              </h1>
-
-              <p>
-                個人作品・同人AV・ファンクラブを横断して、
-                今見たい作品とクリエイターを発見。
-              </p>
-            </div>
-
-            <div className="serviceMiniBadges">
-              <span className="live">
-                FANZA
-              </span>
-              <span className="live">
-                Pcolle
-              </span>
-              <span className="live">
-                FC2
-              </span>
-              <span>myfans</span>
-              <span>Fantia</span>
-            </div>
+          <div className="serviceMiniBadges">
+            <span className="live">FANZA</span>
+            <span className="live">Pcolle</span>
+            <span className="live">FC2</span>
+            <span className="live">MyFans</span>
           </div>
 
           <div className="mainChoice">
-            <Link
-              href="/ranking"
-              className="mainChoiceCard"
-            >
-              <small>WATCH</small>
+            <Link href="/ranking" className="mainChoiceCard">
+              <small>RANKING</small>
               <strong>作品を探す</strong>
-              <span>
-                個人撮影・ランキング・新着 →
-              </span>
+              <span>ランキング・新着・価格から探す →</span>
             </Link>
-
-            <Link
-              href="/creators"
-              className="mainChoiceCard creatorChoice"
-            >
+            <Link href="/creators" className="mainChoiceCard">
               <small>CREATORS</small>
-              <strong>
-                クリエイターを探す
-              </strong>
-              <span>
-                人気・新人・急上昇 →
-              </span>
+              <strong>クリエイターを探す</strong>
+              <span>人気・新人から見つける →</span>
             </Link>
           </div>
         </div>
       </section>
 
-      {/* TABS */}
-      <div className="homeTabs">
-        <div className="wrap homeTabsInner">
-          <Link href="/ranking">
-            作品ランキング
-          </Link>
-          <Link href="/creators">
-            クリエイター
-          </Link>
-          <Link href="/new">
-            新着
-          </Link>
-          <Link href="/genres">
-            ジャンル
-          </Link>
-        </div>
-      </div>
-
-      {/* H-IT CROSS RANKING */}
-      <Shelf
-        eyebrow="H-IT CROSS RANKING"
-        title="個人撮影 総合ランキング"
-        href="/ranking"
-      >
+      <Shelf eyebrow="H-IT RANKING" title="総合ランキング" href="/ranking">
         <p className="shelfNote">
-          Pcolle・FC2などの個人撮影作品をINDIE
-          PICKS独自指標で横断ランキング。
+          新着度・販売元情報・サイト内の反応から算出する独自スコア順です。
         </p>
-
-        {indieRanking.length > 0 ? (
-          <div className="horizontalShelf">
-            {indieRanking.map(
-              (work, index) => (
-                <CompactWorkCard
-                  key={work.id}
-                  work={work}
-                  rank={index + 1}
-                  badge={
-                    work.sampleUrl
-                      ? "サンプルあり"
-                      : "個人撮影"
-                  }
-                />
-              )
-            )}
+        {ranking.length > 0 ? (
+          <div className="rankingList">
+            {ranking.slice(0, 5).map((work, index) => (
+              <TrackedLink
+                key={work.id}
+                workId={work.id}
+                source="detail"
+                href={`/work/${work.slug}`}
+                className="rankingRow"
+              >
+                <div className="rankingIndex">{index + 1}</div>
+                <div className={`discoveryThumb ${work.imageUrl ? "hasImage" : ""}`}>
+                  <SensitiveThumb
+                    src={work.imageUrl}
+                    alt={work.title}
+                    sizes="78px"
+                    className="discoveryWorkImage"
+                  />
+                </div>
+                <div className="rankingCopy">
+                  <h3>{work.title}</h3>
+                  <p>{work.creator}</p>
+                  <div className="rankingMeta">
+                    <span>{work.platform}</span>
+                    <span>SCORE {work.score}</span>
+                    <span>{work.price}</span>
+                  </div>
+                </div>
+              </TrackedLink>
+            ))}
           </div>
         ) : (
-          <div className="futureShelf">
-            <div className="futureShelfCopy">
-              <span className="futureIcon">
-                ★
-              </span>
+          <div className="futureShelf">ランキング対象の作品を準備中です。</div>
+        )}
+      </Shelf>
 
-              <div>
-                <strong>
-                  個人撮影作品を準備中です
-                </strong>
-
-                <p>
-                  Pcolle・FC2の個別作品登録後、
-                  ここに横断ランキングを表示します。
-                </p>
-              </div>
-            </div>
+      <Shelf
+        eyebrow="INDIE RANKING"
+        title="個人撮影ランキング"
+        href="/ranking"
+      >
+        <p className="shelfNote">Pcolle・FC2・MyFansなどの個人発信作品を横断表示します。</p>
+        {indieRanking.length > 0 ? (
+          <div className="horizontalShelf">
+            {indieRanking.map((work, index) => (
+              <CompactWorkCard
+                key={work.id}
+                work={work}
+                rank={index + 1}
+                badge={work.sampleUrl ? "サンプルあり" : work.platform}
+              />
+            ))}
           </div>
+        ) : (
+          <div className="futureShelf">個人撮影作品を準備中です。</div>
         )}
       </Shelf>
 
       <FeaturedGenreRanking limit={8} />
 
-      {/* PCOLLE REALTIME */}
-      <Shelf
-        eyebrow="PCOLLE REALTIME"
-        title="Pcolle リアルタイム人気"
-        href="/ranking"
-      >
+      <Shelf eyebrow="PCOLLE" title="Pcolle 人気ランキング" href="/ranking">
         <p className="shelfNote">
-          Pcolle公式ランキングのリアルタイム人気作品を表示。
+          Pcolle公式の人気作品パーツです。横にスワイプして確認できます。
         </p>
-
-        <PcolleRanking
-          type="rankingRealtime"
-          count={5}
-          height={150}
-          direction="horizontal"
-        />
-      </Shelf>
-
-      {/* PCOLLE POPULAR */}
-      <Shelf
-        eyebrow="PCOLLE POPULAR"
-        title="Pcolle 人気ランキング"
-        href="/ranking"
-      >
-        <p className="shelfNote">
-          Pcolleで人気の個人撮影作品をチェック。
-        </p>
-
         <PcolleRanking
           type="ranking2week"
           count={5}
@@ -292,258 +196,74 @@ export default async function Home() {
         />
       </Shelf>
 
-      {/* PCOLLE NEW */}
-      <Shelf
-        eyebrow="PCOLLE NEW"
-        title="Pcolle 新着"
-        href="/new"
-      >
-        <p className="shelfNote">
-          Pcolleで新しく公開された個人撮影作品をチェック。
-        </p>
-
-        <PcolleRanking
-          type="new"
-          count={5}
-          height={150}
-          direction="horizontal"
-        />
-      </Shelf>
-
-      {/* FREE SAMPLE */}
-      <Shelf
-        eyebrow="FREE SAMPLE RANKING"
-        title="無料サンプルランキング"
-        href="/free"
-      >
-        <p className="shelfNote">
-          公式サンプル動画がある個人撮影作品を、
-          クリック実績を含むINDIE
-          SCORE順にランキング。
-        </p>
-
+      <Shelf eyebrow="FREE SAMPLE" title="無料サンプルランキング" href="/free">
         <FreeSampleRanking limit={8} />
       </Shelf>
 
-      {/* CREATOR RANKING */}
-      <Shelf
-        eyebrow="CREATOR RANKING"
-        title="クリエイターランキング"
-        href="/creators"
-      >
-        <p className="shelfNote">
-          人気の個人クリエイターをランキング形式で紹介します。
-        </p>
+      {myfansWorks.length > 0 ? (
+        <Shelf eyebrow="MYFANS" title="MyFansの作品" href="/creators">
+          <p className="shelfNote">
+            管理画面から登録したMyFans作品です。サムネイルはクリエイター許可済みのものだけを掲載します。
+          </p>
+          <div className="horizontalShelf">
+            {myfansWorks.map((work) => (
+              <CompactWorkCard key={work.id} work={work} badge="MyFans" />
+            ))}
+          </div>
+        </Shelf>
+      ) : null}
 
-        <div className="creatorShelf">
-          {creatorPreview.length ? (
-            creatorPreview.map(
-              (creator, index) => (
-                <Link
-                  href={`/creators/${creator.slug}`}
-                  className="creatorMiniCard"
-                  key={creator.id}
-                >
-                  <div className="creatorAvatar">
-                    <span>
-                      {creator.name
-                        .slice(0, 1)
-                        .toUpperCase()}
-                    </span>
-                    <b>#{index + 1}</b>
-                  </div>
-
-                  <strong>
-                    {creator.name}
-                  </strong>
-
-                  <small>
-                    CREATOR
-                  </small>
-
-                  <span className="creatorCta">
-                    プロフィールを見る →
-                  </span>
-                </Link>
-              )
-            )
-          ) : (
-            <div className="comingPanel">
-              クリエイター情報を準備中です。
-            </div>
-          )}
-        </div>
-      </Shelf>
-
-      {/* NEW RELEASES */}
-      <Shelf
-        eyebrow="NEW RELEASES"
-        title="新着動画"
-        href="/new"
-      >
+      <Shelf eyebrow="NEW RELEASES" title="新着作品" href="/new">
         <div className="horizontalShelf">
           {latest.map((work) => (
-            <CompactWorkCard
-              key={work.id}
-              work={work}
-              badge="NEW"
-            />
+            <CompactWorkCard key={work.id} work={work} badge="NEW" />
           ))}
         </div>
       </Shelf>
 
-      {/* NEW CREATORS */}
-      <Shelf
-        eyebrow="NEW FACES"
-        title="新人クリエイター"
-        href="/creators"
-      >
+      <Shelf eyebrow="CREATORS" title="クリエイター" href="/creators">
         <div className="creatorShelf">
-          {creatorPreview
-            .slice()
-            .reverse()
-            .map((creator) => (
+          {creatorPreview.length ? (
+            creatorPreview.map((creator, index) => (
               <Link
                 href={`/creators/${creator.slug}`}
                 className="creatorMiniCard"
-                key={`new-${creator.id}`}
+                key={creator.id}
               >
-                <div className="creatorAvatar newCreatorAvatar">
-                  <span>
-                    {creator.name
-                      .slice(0, 1)
-                      .toUpperCase()}
-                  </span>
+                <div className="creatorAvatar">
+                  <span>{creator.name.slice(0, 1).toUpperCase()}</span>
+                  <b>#{index + 1}</b>
                 </div>
-
-                <strong>
-                  {creator.name}
-                </strong>
-
-                <small>
-                  NEW CREATOR
-                </small>
-
-                <span className="creatorCta">
-                  チェックする →
-                </span>
+                <strong>{creator.name}</strong>
+                <span className="creatorCta">プロフィールを見る →</span>
               </Link>
-            ))}
-        </div>
-      </Shelf>
-
-      {/* EXCLUSIVE */}
-      <Shelf
-        eyebrow="EXCLUSIVE"
-        title="ここでしか見られない"
-        href="/ranking"
-      >
-        <div className="futureShelf exclusiveFuture">
-          <div className="futureShelfCopy">
-            <span className="futureIcon">
-              🔒
-            </span>
-
-            <div>
-              <strong>
-                限定・独占コンテンツをまとめて発見
-              </strong>
-
-              <p>
-                個人販売・ファンクラブの限定作品を
-                販売サイト横断で表示する予定です。
-              </p>
-            </div>
-          </div>
-
-          <span className="soonBadge">
-            Pcolle / FC2 / myfans /
-            Fantia
-          </span>
-        </div>
-      </Shelf>
-
-      {/* PLATFORM */}
-      <section className="discoveryShelf wrap">
-        <div className="discoveryShelfHead">
-          <div>
-            <p className="kicker">
-              BY PLATFORM
-            </p>
-            <h2>サービス別</h2>
-          </div>
-        </div>
-
-        <div className="platformGrid">
-          {[
-            [
-              "Pcolle",
-              "個人撮影",
-              "連携中",
-            ],
-            [
-              "FC2",
-              "個人撮影",
-              "連携中",
-            ],
-            [
-              "myfans",
-              "クリエイター",
-              "審査中",
-            ],
-            [
-              "Fantia",
-              "ファンクラブ",
-              "追加予定",
-            ],
-          ].map(
-            ([name, type, status]) => (
-              <div
-                className="platformCard"
-                key={name}
-              >
-                <small>{type}</small>
-                <strong>{name}</strong>
-                <span>{status}</span>
-              </div>
-            )
+            ))
+          ) : (
+            <div className="comingPanel">クリエイター情報を準備中です。</div>
           )}
         </div>
-      </section>
+      </Shelf>
 
-      {/* FANZA / COMMERCIAL */}
       <section className="commercialSection">
         <div className="wrap">
           <div className="discoveryShelfHead">
             <div>
-              <p className="kicker">
-                PRO / COMMERCIAL
-              </p>
-              <h2>
-                同人・商業作品
-              </h2>
+              <p className="kicker">FANZA DOUJIN</p>
+              <h2>同人・商業作品</h2>
             </div>
-
-            <Link href="/ranking">
-              もっと見る →
-            </Link>
+            <Link href="/new">もっと見る →</Link>
           </div>
-
           <p className="shelfNote">
-            個人発信作品に加えて、
-            FANZAなどの同人・商業作品も比較できます。
+            FANZA同人の自動同期作品も、同じランキング指標で比較できます。
           </p>
-
           <div className="horizontalShelf">
-            {ranking
-              .slice(0, 6)
-              .map((work) => (
-                <CompactWorkCard
-                  key={`pro-${work.id}`}
-                  work={work}
-                  badge={work.platform}
-                />
-              ))}
+            {ranking.slice(0, 6).map((work) => (
+              <CompactWorkCard
+                key={`pro-${work.id}`}
+                work={work}
+                badge={work.platform}
+              />
+            ))}
           </div>
         </div>
       </section>

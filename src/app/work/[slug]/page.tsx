@@ -1,6 +1,7 @@
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import { TrackedLink } from "@/components/TrackedLink";
+import { SensitiveThumb } from "@/components/SensitiveThumb";
+import { PrNotice } from "@/components/PrNotice";
 import { getWorkBySlug } from "@/lib/supabase";
 
 export default async function WorkPage({
@@ -19,74 +20,20 @@ export default async function WorkPage({
 
       <div className="detail">
         <div className={`detailVisual ${work.imageUrl ? "hasImage" : ""}`}>
-          {work.imageUrl ? (
-            <Image
-              src={work.imageUrl}
-              alt={work.title}
-              fill
-              sizes="(max-width: 800px) 100vw, 45vw"
-              className="detailImage"
-              priority
-            />
-          ) : (
-            <>
-              <b>{work.score}</b>
-              <span>H-IT SCORE</span>
-            </>
-          )}
+          <SensitiveThumb
+            src={work.imageUrl}
+            alt={work.title}
+            sizes="(max-width: 800px) 100vw, 45vw"
+            className="detailImage"
+            priority
+          />
         </div>
 
         <div>
-          <div
-            style={{
-              display: "flex",
-              gap: 8,
-              flexWrap: "wrap",
-              marginBottom: 10,
-            }}
-          >
-            <span
-              style={{
-                fontSize: 10,
-                fontWeight: 900,
-                padding: "6px 8px",
-                borderRadius: 999,
-                background: "rgba(255,92,122,.13)",
-                border: "1px solid rgba(255,92,122,.35)",
-              }}
-            >
-              {work.platform}
-            </span>
-
-            {work.isIndie && (
-              <span
-                style={{
-                  fontSize: 10,
-                  fontWeight: 900,
-                  padding: "6px 8px",
-                  borderRadius: 999,
-                  border: "1px solid #33333c",
-                  color: "#aaa",
-                }}
-              >
-                個人撮影
-              </span>
-            )}
-
-            {work.sampleUrl && (
-              <span
-                style={{
-                  fontSize: 10,
-                  fontWeight: 900,
-                  padding: "6px 8px",
-                  borderRadius: 999,
-                  border: "1px solid #33333c",
-                  color: "#aaa",
-                }}
-              >
-                サンプルあり
-              </span>
-            )}
+          <div className="badgeRow">
+            <span className="badge accent">{work.platform}</span>
+            {work.isIndie ? <span className="badge">個人撮影</span> : null}
+            {work.sampleUrl ? <span className="badge">サンプルあり</span> : null}
           </div>
 
           <p className="eyebrow">
@@ -101,18 +48,25 @@ export default async function WorkPage({
               <small>H-IT SCORE</small>
               <strong>{work.score}</strong>
             </div>
+            <div>
+              <small>価格</small>
+              <strong style={{ fontSize: 18 }}>{work.price}</strong>
+            </div>
           </div>
 
           {work.affiliateUrl ? (
-            <TrackedLink
-              workId={work.id}
-              source="affiliate"
-              href={work.affiliateUrl}
-              className="primary"
-              external
-            >
-              販売ページで続きを見る
-            </TrackedLink>
+            <div className="stickyCta">
+              <TrackedLink
+                workId={work.id}
+                source="affiliate"
+                href={work.affiliateUrl}
+                className="primary"
+                external
+              >
+                販売ページで続きを見る
+              </TrackedLink>
+              <PrNotice compact />
+            </div>
           ) : (
             <button className="primary disabled" disabled>
               販売ページ準備中
@@ -125,29 +79,11 @@ export default async function WorkPage({
         </div>
       </div>
 
-      {work.sampleUrl && (
-        <section
-          style={{
-            marginTop: 48,
-            paddingTop: 32,
-            borderTop: "1px solid #2a2a33",
-          }}
-        >
+      {work.sampleUrl ? (
+        <section style={{ marginTop: 36 }}>
           <p className="kicker">FREE PREVIEW</p>
-          <h2 style={{ fontSize: 28, margin: "7px 0 8px" }}>
-            公式サンプル動画
-          </h2>
-          <p
-            style={{
-              color: "#85858f",
-              fontSize: 12,
-              lineHeight: 1.7,
-              marginBottom: 18,
-            }}
-          >
-            販売元が提供する公式プレイヤーを表示しています。
-          </p>
-
+          <h2 style={{ fontSize: 24, margin: "7px 0 8px" }}>公式サンプル</h2>
+          <p className="shelfNote">販売元が提供する公式プレイヤーを表示しています。</p>
           <div
             style={{
               position: "relative",
@@ -157,7 +93,7 @@ export default async function WorkPage({
               background: "#000",
               borderRadius: 16,
               overflow: "hidden",
-              border: "1px solid #2a2a33",
+              border: "1px solid rgba(255,255,255,.08)",
             }}
           >
             <iframe
@@ -167,29 +103,11 @@ export default async function WorkPage({
               allowFullScreen
               loading="lazy"
               referrerPolicy="strict-origin-when-cross-origin"
-              style={{
-                width: "100%",
-                height: "100%",
-                border: 0,
-              }}
+              style={{ width: "100%", height: "100%", border: 0 }}
             />
           </div>
-
-          {work.affiliateUrl && (
-            <div style={{ marginTop: 18 }}>
-              <TrackedLink
-                workId={work.id}
-                source="affiliate"
-                href={work.affiliateUrl}
-                className="primary"
-                external
-              >
-                続きを販売ページで見る
-              </TrackedLink>
-            </div>
-          )}
         </section>
-      )}
+      ) : null}
     </main>
   );
 }

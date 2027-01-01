@@ -1,26 +1,69 @@
 # H-IT / H-ITEM TREND
 
-個人・同人作品の発見メディア向けNext.jsスターター。
+個人・同人作品の発見メディア（Next.js + Supabase）。
 
 ## 起動
 
 ```bash
 npm install
+cp .env.example .env.local
 npm run dev
 ```
 
-## 現在
-- TOP
-- ランキング
-- 新着
-- ジャンル
-- クリエイター
-- 作品詳細
-- モックデータ
+環境変数が無い場合でも、モックデータで画面確認できます。
 
-## 次の接続
-1. 新しい専用Supabaseアカウント/プロジェクト
-2. works / creators / genres / clicks テーブル
-3. RLS
-4. ASP/APIの実データ
-5. アフィリエイト表記 / 年齢確認 / 利用規約
+## 主な画面
+
+- TOP / ランキング / 新着 / ジャンル / クリエイター / 作品詳細
+- 年齢確認、利用規約、プライバシーポリシー、運営者情報
+- 管理画面（`/admin-login`）
+
+## Supabase
+
+1. 新規プロジェクトを作成
+2. `supabase/schema.sql` を SQL Editor で実行
+3. 次の環境変数をホストに設定
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`（anon / publishable key）
+   - `SUPABASE_SECRET_KEY`（service role。ブラウザに出さない）
+   - `ADMIN_PASSWORD`
+
+クリック記録テーブル名は既存実装に合わせて `click_events` です。
+
+## FANZA 自動同期
+
+GitHub Actions（`.github/workflows/fanza-sync.yml`）が `node scripts/sync-fanza.mjs` を実行します。
+
+必要な Secrets:
+
+- `DMM_API_ID`
+- `DMM_AFFILIATE_ID`
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `SUPABASE_SECRET_KEY`
+
+ローカル実行:
+
+```bash
+npm run sync:fanza
+```
+
+環境変数が無い場合は、同期せずエラー終了します。
+
+## MyFans
+
+公開の商品APIは使わず、管理画面から手動登録します。
+
+- アフィリエイトURL
+- タイトル
+- クリエイター名
+- 掲載許可のあるサムネイルURL
+- 価格
+- ジャンル
+
+## 公開前チェック
+
+- 年齢確認ゲート
+- PR / アフィリエイト表記
+- 利用規約・プライバシーポリシー・運営者情報
+- アフィリエイトリンクの `rel="sponsored nofollow"`
+- 運営者情報ページの連絡先差し替え

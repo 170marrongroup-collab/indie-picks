@@ -1,5 +1,5 @@
-import Image from "next/image";
 import { TrackedLink } from "@/components/TrackedLink";
+import { SensitiveThumb } from "@/components/SensitiveThumb";
 import type { GenreWork } from "@/lib/genre-ranking";
 
 export function GenreWorkCard({
@@ -17,21 +17,15 @@ export function GenreWorkCard({
       className="discoveryWorkCard"
     >
       <div className={`discoveryThumb ${work.imageUrl ? "hasImage" : ""}`}>
-        {work.imageUrl ? (
-          <Image
-            src={work.imageUrl}
-            alt={work.title}
-            fill
-            sizes="(max-width: 700px) 46vw, 220px"
-            className="discoveryWorkImage"
-          />
-        ) : (
-          <div className="discoveryNoImage">H-IT</div>
-        )}
-
+        <SensitiveThumb
+          src={work.imageUrl}
+          alt={work.title}
+          sizes="(max-width: 700px) 46vw, 220px"
+          className="discoveryWorkImage"
+        />
         {rank ? <span className="rankPill">#{rank}</span> : null}
         <span className="contentPill">
-          {work.sampleUrl ? "サンプルあり" : "個撮"}
+          {work.sampleUrl ? "サンプルあり" : "作品"}
         </span>
         <span className="sourcePill">{work.platform}</span>
       </div>

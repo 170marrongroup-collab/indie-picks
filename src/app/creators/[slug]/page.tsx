@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCreatorBySlug } from "@/lib/supabase";
+import { WorkCard } from "@/components/WorkCard";
+import { getCreatorBySlug, getWorksByCreatorName } from "@/lib/supabase";
 
 export default async function CreatorDetailPage({
   params,
@@ -11,6 +12,9 @@ export default async function CreatorDetailPage({
   const creator = await getCreatorBySlug(slug);
 
   if (!creator) notFound();
+
+  const works = await getWorksByCreatorName(creator.name, 24);
+  const platforms = [...new Set(works.map((work) => work.platform))];
 
   return (
     <main className="creatorDetailPage">
@@ -23,19 +27,19 @@ export default async function CreatorDetailPage({
           <div className="creatorDetailInfo">
             <div className="creatorDetailBadges">
               <span>CREATOR</span>
-              <span className="pending">myfans SOON</span>
+              {platforms.map((platform) => (
+                <span key={platform} className="pending">
+                  {platform}
+                </span>
+              ))}
             </div>
 
             <h1>{creator.name}</h1>
-
             <p className="creatorDetailBio">
               {creator.description ?? "プロフィール情報を準備中です。"}
             </p>
 
             <div className="creatorDetailActions">
-              <button className="primary disabled" disabled>
-                myfansプロフィール準備中
-              </button>
               <Link href="/creators" className="secondary">
                 クリエイター一覧へ
               </Link>
@@ -45,66 +49,25 @@ export default async function CreatorDetailPage({
       </section>
 
       <section className="creatorDetailSection wrap">
-        <div className="creatorDetailSectionHead">
+        <div className="discoveryShelfHead">
           <div>
-            <p className="kicker">PROFILE</p>
-            <h2>クリエイター情報</h2>
+            <p className="kicker">WORKS</p>
+            <h2>このクリエイターの作品</h2>
           </div>
         </div>
 
-        <div className="creatorDetailInfoGrid">
-          <div className="creatorDetailInfoCard">
-            <small>PLATFORM</small>
-            <strong>myfans</strong>
-            <span>審査通過後に連携予定</span>
+        {works.length ? (
+          <div className="grid">
+            {works.map((work) => (
+              <WorkCard key={work.id} work={work} />
+            ))}
           </div>
-
-          <div className="creatorDetailInfoCard">
-            <small>CONTENT</small>
-            <strong>限定コンテンツ</strong>
-            <span>投稿・プラン情報を掲載予定</span>
-          </div>
-
-          <div className="creatorDetailInfoCard">
-            <small>STATUS</small>
-            <strong>準備中</strong>
-            <span>プロフィールURL連携待ち</span>
-          </div>
-        </div>
-      </section>
-
-      <section className="creatorDetailSection creatorDetailSoft">
-        <div className="wrap">
-          <div className="creatorDetailSectionHead">
-            <div>
-              <p className="kicker">CONTENTS</p>
-              <h2>このクリエイターの作品</h2>
-            </div>
-          </div>
-
+        ) : (
           <div className="creatorDetailPlaceholder">
-            <div className="creatorDetailPlaceholderIcon">▶</div>
-            <div>
-              <strong>作品・限定投稿をここに表示します</strong>
-              <p>
-                myfans連携後、無料サンプル・限定投稿・プランなどをまとめて表示します。
-              </p>
-            </div>
+            <strong>作品を準備中です</strong>
+            <p>管理画面から作品を登録すると、ここに表示されます。</p>
           </div>
-        </div>
-      </section>
-
-      <section className="creatorDetailSection wrap">
-        <div className="creatorDetailSectionHead">
-          <div>
-            <p className="kicker">DISCOVER MORE</p>
-            <h2>ほかのクリエイターも見る</h2>
-          </div>
-        </div>
-
-        <Link href="/creators" className="creatorDetailMore">
-          クリエイターランキングへ →
-        </Link>
+        )}
       </section>
     </main>
   );

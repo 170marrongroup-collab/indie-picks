@@ -90,13 +90,16 @@ export default function AdminGenresPage() {
   }
 
   useEffect(() => {
-    load().catch((error) =>
-      setStatus(
-        error instanceof Error
-          ? error.message
-          : "取得失敗"
-      )
-    );
+    const timer = window.setTimeout(() => {
+      load().catch((error) =>
+        setStatus(
+          error instanceof Error
+            ? error.message
+            : "取得失敗"
+        )
+      );
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   async function addGenre() {
@@ -489,7 +492,7 @@ export default function AdminGenresPage() {
             {genres.map(
               (genre) => (
                 <GenreRow
-                  key={genre.id}
+                  key={`${genre.id}-${genre.pcolle_category_id ?? "none"}`}
                   genre={genre}
                   onSave={
                     saveCategory
@@ -519,15 +522,6 @@ function GenreRow({
       genre.pcolle_category_id?.toString() ??
         ""
     );
-
-  useEffect(() => {
-    setValue(
-      genre.pcolle_category_id?.toString() ??
-        ""
-    );
-  }, [
-    genre.pcolle_category_id,
-  ]);
 
   return (
     <div style={row}>

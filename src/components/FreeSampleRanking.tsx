@@ -1,5 +1,5 @@
-import Image from "next/image";
 import { TrackedLink } from "@/components/TrackedLink";
+import { SensitiveThumb } from "@/components/SensitiveThumb";
 import {
   getFreeSampleWorks,
   type FreeSampleWork,
@@ -19,40 +19,21 @@ function SampleCard({
       href={`/work/${work.slug}`}
       className="discoveryWorkCard"
     >
-      <div
-        className={`discoveryThumb ${
-          work.imageUrl ? "hasImage" : ""
-        }`}
-      >
-        {work.imageUrl ? (
-          <Image
-            src={work.imageUrl}
-            alt={work.title}
-            fill
-            sizes="(max-width: 700px) 46vw, 220px"
-            className="discoveryWorkImage"
-          />
-        ) : (
-          <div className="discoveryNoImage">
-            H-IT
-          </div>
-        )}
-
-        <span className="rankPill">
-          #{rank}
-        </span>
-        <span className="contentPill">
-          ▶ 無料サンプル
-        </span>
-        <span className="sourcePill">
-          {work.platform}
-        </span>
+      <div className={`discoveryThumb ${work.imageUrl ? "hasImage" : ""}`}>
+        <SensitiveThumb
+          src={work.imageUrl}
+          alt={work.title}
+          sizes="(max-width: 700px) 46vw, 220px"
+          className="discoveryWorkImage"
+        />
+        <span className="rankPill">#{rank}</span>
+        <span className="contentPill">無料サンプル</span>
+        <span className="sourcePill">{work.platform}</span>
       </div>
 
       <div className="discoveryWorkBody">
         <h3>{work.title}</h3>
         <p>{work.creator}</p>
-
         <div className="discoveryMeta">
           <span>H-IT SCORE</span>
           <b>{work.score}</b>
@@ -67,24 +48,16 @@ export async function FreeSampleRanking({
 }: {
   limit?: number;
 }) {
-  const works =
-    await getFreeSampleWorks(limit);
+  const works = await getFreeSampleWorks(limit);
 
   if (!works.length) {
     return (
       <div className="futureShelf">
         <div className="futureShelfCopy">
-          <span className="futureIcon">
-            ▶
-          </span>
+          <span className="futureIcon">▶</span>
           <div>
-            <strong>
-              無料サンプル作品を準備中
-            </strong>
-            <p>
-              sample_url が登録された作品が
-              自動的にここへ表示されます。
-            </p>
+            <strong>無料サンプル作品を準備中</strong>
+            <p>sample_url が登録された作品が自動的にここへ表示されます。</p>
           </div>
         </div>
       </div>
@@ -94,11 +67,7 @@ export async function FreeSampleRanking({
   return (
     <div className="horizontalShelf">
       {works.map((work, index) => (
-        <SampleCard
-          key={work.id}
-          work={work}
-          rank={index + 1}
-        />
+        <SampleCard key={work.id} work={work} rank={index + 1} />
       ))}
     </div>
   );

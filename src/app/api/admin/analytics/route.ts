@@ -33,6 +33,8 @@ function shortPlatform(
   if (!platform) return "Unknown";
   if (platform.slug === "fc2-content-market") return "FC2";
   if (platform.slug === "pcolle") return "Pcolle";
+  if (platform.slug === "myfans") return "MyFans";
+  if (platform.slug === "fanza") return "FANZA";
   return platform.name;
 }
 
@@ -87,7 +89,7 @@ export async function GET() {
 
     const [works, clicks] = await Promise.all([
       supabase(
-        "works?select=id,slug,title,score,image_url,is_active,platforms(name,slug)&is_indie=eq.true&order=created_at.desc&limit=1000"
+        "works?select=id,slug,title,score,image_url,is_active,platforms(name,slug)&order=created_at.desc&limit=1000"
       ) as Promise<WorkRow[]>,
       supabase(
         `click_events?select=work_id,source,created_at&created_at=gte.${encodeURIComponent(

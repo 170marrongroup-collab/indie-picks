@@ -34,12 +34,22 @@ function ids(value: unknown) {
     : [];
 }
 
-function slugify(value: string) {
-  return value
+function hashSlug(prefix: string, value: string) {
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i += 1) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `${prefix}-${(hash >>> 0).toString(16)}`;
+}
+
+function slugify(value: string, fallback?: string) {
+  const ascii = value
     .toLowerCase()
     .replace(/[^a-z0-9_-]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 100);
+  return ascii || fallback || hashSlug("item", value || String(Date.now()));
 }
 
 function initialScore(
@@ -95,21 +105,36 @@ async function sb(path: string, init?: RequestInit) {
 
 async function getPlatform(platform: string) {
   const slug =
-    platform === "Pcolle" ? "pcolle" : "fc2-content-market";
+    platform === "Pcolle"
+      ? "pcolle"
+      : platform === "MyFans"
+        ? "myfans"
+        : "fc2-content-market";
+  const name =
+    platform === "Pcolle" ? "Pcolle" : platform === "MyFans" ? "MyFans" : "FC2";
 
   const rows = await sb(
     `platforms?select=id,slug&slug=eq.${encodeURIComponent(slug)}&limit=1`
   );
 
-  if (!rows?.[0]) throw new Error(`${platform} platform not found.`);
-  return rows[0];
+  if (rows?.[0]) return rows[0];
+
+  const created = await sb("platforms?on_conflict=slug", {
+    method: "POST",
+    headers: {
+      Prefer: "resolution=merge-duplicates,return=representation",
+    },
+    body: JSON.stringify([{ name, slug }]),
+  });
+
+  if (!created?.[0]) throw new Error(`${platform} platform not found.`);
+  return created[0];
 }
 
 async function getCreatorId(name: string) {
   if (!name) return null;
 
-  const slug =
-    slugify(`creator-${name}`) || `creator-${Date.now()}`;
+  const slug = slugify(`creator-${name}`, hashSlug("creator", name));
 
   const rows = await sb("creators?on_conflict=slug", {
     method: "POST",
@@ -196,13 +221,26 @@ export async function POST(request: Request) {
   const price = nullableNumber(body.price);
   const genreIds = ids(body.genreIds);
 
-  if (!["Pcolle", "FC2"].includes(platform)) {
+  if (!["Pcolle", "FC2", "MyFans"].includes(platform)) {
     return NextResponse.json({ error: "販売元が不正です。" }, { status: 400 });
   }
 
-  if (!externalId || !title || !imageUrl || !affiliateUrl) {
+  const resolvedExternalId =
+    externalId ||
+    (platform === "MyFans"
+      ? slugify(affiliateUrl || title, hashSlug("myfans", `${title}:${affiliateUrl}`))
+      : "");
+
+  if (!resolvedExternalId || !title || !affiliateUrl) {
     return NextResponse.json(
-      { error: "商品ID・タイトル・画像URL・アフィリエイトURLは必須です。" },
+      { error: "タイトル・アフィリエイトURLは必須です。Pcolle/FC2は商品IDも必要です。" },
+      { status: 400 }
+    );
+  }
+
+  if (platform !== "MyFans" && !imageUrl) {
+    return NextResponse.json(
+      { error: "Pcolle / FC2 は画像URLが必須です。" },
       { status: 400 }
     );
   }
@@ -210,8 +248,9 @@ export async function POST(request: Request) {
   try {
     const platformRow = await getPlatform(platform);
     const creatorId = await getCreatorId(creator);
-    const prefix = platform === "Pcolle" ? "pcolle" : "fc2";
-    const slug = slugify(`${prefix}-${externalId}`);
+    const prefix =
+      platform === "Pcolle" ? "pcolle" : platform === "MyFans" ? "myfans" : "fc2";
+    const slug = slugify(`${prefix}-${resolvedExternalId}`, hashSlug(prefix, resolvedExternalId));
 
     const rows = await sb("works?on_conflict=slug", {
       method: "POST",
@@ -222,11 +261,11 @@ export async function POST(request: Request) {
         {
           platform_id: platformRow.id,
           creator_id: creatorId,
-          external_id: externalId,
+          external_id: resolvedExternalId,
           title,
           slug,
           description: null,
-          image_url: imageUrl,
+          image_url: imageUrl || null,
           affiliate_url: affiliateUrl,
           price,
           score: initialScore(sourceRank, sourceRankType, sampleUrl),

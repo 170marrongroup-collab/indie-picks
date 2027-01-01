@@ -1,14 +1,20 @@
+import type { Metadata } from "next";
 import { WorkCard } from "@/components/WorkCard";
 import { getLatestWorks } from "@/lib/supabase";
+
+export const metadata: Metadata = {
+  title: "新着作品",
+  description: "H-ITに登録された最新の個人・同人作品を新しい順に紹介します。",
+};
 
 export default async function Page() {
   const works = await getLatestWorks(24);
 
   return (
     <main className="wrap page">
-      <p className="kicker">H-IT</p>
-      <h1>new</h1>
-      <p className="lead">Supabaseに登録された最新作品を表示しています。</p>
+      <p className="kicker">NEW RELEASES</p>
+      <h1>新着作品</h1>
+      <p className="lead">登録された最新作品を、公開日の新しい順で表示しています。</p>
 
       {works.length > 0 ? (
         <div className="grid">

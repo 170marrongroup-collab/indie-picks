@@ -7,9 +7,7 @@ function expectedToken() {
   const secret = process.env.SUPABASE_SECRET_KEY;
 
   if (!password || !secret) {
-    throw new Error(
-      "ADMIN_PASSWORD または SUPABASE_SECRET_KEY が設定されていません。"
-    );
+    return null;
   }
 
   return createHash("sha256")
@@ -24,8 +22,9 @@ export default async function AdminLayout({
 }) {
   const store = await cookies();
   const token = store.get("indie_admin")?.value;
+  const expected = expectedToken();
 
-  if (!token || token !== expectedToken()) {
+  if (!expected || !token || token !== expected) {
     redirect("/admin-login");
   }
 
