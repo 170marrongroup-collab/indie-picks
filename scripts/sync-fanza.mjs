@@ -79,7 +79,36 @@ function imageOf(item) {
 function sampleOf(item) {
   const movie = item?.sampleMovieURL;
   if (!movie || typeof movie !== "object") return null;
-  return movie.size_720_480 || movie.size_644_414 || movie.size_560_360 || movie.size_476_306 || null;
+  const raw =
+    movie.size_720_480 ||
+    movie.size_644_414 ||
+    movie.size_560_360 ||
+    movie.size_476_306 ||
+    null;
+  if (!raw) return null;
+  const affiliateId = env("DMM_AFFILIATE_ID");
+  if (!affiliateId || String(raw).includes("affi_id=")) return raw;
+  return `${String(raw).replace(/\/?$/, "/")}affi_id=${encodeURIComponent(affiliateId)}/`;
+}
+
+function durationOf(item) {
+  const volume = Number.parseInt(String(item?.volume ?? ""), 10);
+  return Number.isFinite(volume) && volume > 0 ? volume : null;
+}
+
+function parseFloors() {
+  const raw =
+    env("FANZA_SYNC_FLOORS") ||
+    "doujin:digital_doujin,digital:videoa,digital:videoc";
+  return raw
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const [service, floor] = part.split(":").map((value) => value.trim());
+      return service && floor ? { service, floor } : null;
+    })
+    .filter(Boolean);
 }
 
 function parseDate(raw) {
@@ -175,13 +204,13 @@ async function supabase(path, init = {}) {
   return text ? JSON.parse(text) : [];
 }
 
-async function fetchItems({ hits, offset, sort }) {
+async function fetchItems({ hits, offset, sort, service, floor }) {
   const params = new URLSearchParams({
     api_id: env("DMM_API_ID"),
     affiliate_id: env("DMM_AFFILIATE_ID"),
-    site: "FANZA",
-    service: "doujin",
-    floor: "digital_doujin",
+    site: env("FANZA_SYNC_SITE") || "FANZA",
+    service,
+    floor,
     hits: String(hits),
     offset: String(offset),
     sort,
@@ -286,12 +315,15 @@ async function replaceGenres(workId, genreIds) {
   });
 }
 
-async function upsertWork(platformId, item, rank, sort) {
+async function upsertWork(platformId, item, rank, sort, floor) {
   const contentId = String(item.content_id || item.product_id || "").trim();
   const title = String(item.title || "").trim();
   if (!contentId || !title) return null;
 
-  const maker = firstInfo(item?.iteminfo?.maker) || firstInfo(item?.iteminfo?.author);
+  const maker =
+    firstInfo(item?.iteminfo?.maker) ||
+    firstInfo(item?.iteminfo?.author) ||
+    firstInfo(item?.iteminfo?.actress);
   const creatorId = await upsertCreator(maker?.name || "FANZAサークル");
   const slug = slugify(`fanza-${contentId}`, hashSlug("fanza", contentId));
   const publishedAt = parseDate(item.date);
@@ -336,13 +368,16 @@ async function upsertWork(platformId, item, rank, sort) {
         image_url: imageUrl,
         affiliate_url: affiliateUrl,
         sample_url: sampleUrl,
+        sample_embed_url: sampleUrl,
+        duration_minutes: durationOf(item),
+        floor_slug: floor,
         price,
         score,
         source_rank: rank,
         source_rank_type: sort,
         published_at: publishedAt,
         is_active: true,
-        is_indie: false,
+        is_indie: floor === "videoc",
         imported_manually: false,
       },
     ]),
@@ -447,37 +482,54 @@ async function main() {
   const startOffset = clampInt(env("FANZA_SYNC_OFFSET"), 1, 1, 50000);
   const pages = clampInt(env("FANZA_SYNC_PAGES"), 2, 1, 10);
   const sort = env("FANZA_SYNC_SORT") || "date";
+  const floors = parseFloors();
 
   console.log(
-    `[fanza-sync] start site=FANZA service=doujin floor=digital_doujin hits=${hits} offset=${startOffset} pages=${pages} sort=${sort}`
+    `[fanza-sync] start site=${env("FANZA_SYNC_SITE") || "FANZA"} floors=${floors
+      .map((item) => `${item.service}:${item.floor}`)
+      .join(",")} hits=${hits} offset=${startOffset} pages=${pages} sort=${sort}`
   );
 
   const platform = await ensurePlatform();
   let imported = 0;
-  let offset = startOffset;
 
-  for (let page = 0; page < pages; page += 1) {
-    const { items, total } = await fetchItems({ hits, offset, sort });
-    console.log(
-      `[fanza-sync] fetched ${items.length} items (offset=${offset}, total=${total})`
-    );
+  for (const target of floors) {
+    let offset = startOffset;
+    for (let page = 0; page < pages; page += 1) {
+      const { items, total } = await fetchItems({
+        hits,
+        offset,
+        sort,
+        service: target.service,
+        floor: target.floor,
+      });
+      console.log(
+        `[fanza-sync] ${target.service}/${target.floor} fetched ${items.length} items (offset=${offset}, total=${total})`
+      );
 
-    if (!items.length) break;
+      if (!items.length) break;
 
-    for (let i = 0; i < items.length; i += 1) {
-      const rank = offset + i;
-      try {
-        const work = await upsertWork(platform.id, items[i], rank, sort);
-        if (work) imported += 1;
-      } catch (error) {
-        console.error(
-          `[fanza-sync] item failed (${items[i]?.content_id ?? "unknown"}): ${error.message}`
-        );
+      for (let i = 0; i < items.length; i += 1) {
+        const rank = offset + i;
+        try {
+          const work = await upsertWork(
+            platform.id,
+            items[i],
+            rank,
+            sort,
+            target.floor
+          );
+          if (work) imported += 1;
+        } catch (error) {
+          console.error(
+            `[fanza-sync] item failed (${items[i]?.content_id ?? "unknown"}): ${error.message}`
+          );
+        }
       }
-    }
 
-    offset += hits;
-    if (offset > total) break;
+      offset += hits;
+      if (offset > total) break;
+    }
   }
 
   const scored = await recalculateScores();

@@ -31,4 +31,5 @@ jobs:
           FANZA_SYNC_HITS: "50"
           FANZA_SYNC_OFFSET: "1"
           FANZA_SYNC_SORT: "date"
+          FANZA_SYNC_FLOORS: "doujin:digital_doujin,digital:videoa,digital:videoc"
         run: node scripts/sync-fanza.mjs

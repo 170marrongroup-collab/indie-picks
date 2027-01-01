@@ -1,13 +1,13 @@
 :root {
-  --bg: #08080c;
-  --bg-elev: #111118;
-  --panel: #16161f;
-  --panel-2: #1c1c27;
-  --text: #f6f4f1;
-  --muted: #9b97a6;
+  --bg: #050507;
+  --bg-elev: #0d0d12;
+  --panel: #121218;
+  --panel-2: #1a1a22;
+  --text: #f7f4f2;
+  --muted: #a39eab;
   --faint: #6f6b78;
-  --accent: #ff6b86;
-  --accent-2: #ffb087;
+  --accent: #ff3d6e;
+  --accent-2: #ff7a59;
   --line: rgba(255, 255, 255, 0.08);
   --shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
   --radius: 18px;
@@ -680,4 +680,141 @@ button, input, textarea, select { font: inherit; }
 @media (min-width: 1100px) {
   .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .genre-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+.categoryNav {
+  position: sticky;
+  top: 64px;
+  z-index: 25;
+  background: rgba(5, 5, 7, 0.94);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(14px);
+}
+.categoryNavInner {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 10px 0;
+  scrollbar-width: none;
+}
+.categoryNavInner a {
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  background: #121218;
+}
+.heroActions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.videoGrid, .creatorVideoGrid, .samplePageGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.samplePageCard {
+  display: grid;
+  gap: 8px;
+}
+.samplePageCard .discoveryThumb {
+  aspect-ratio: 16 / 10;
+}
+.durationPill {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 3;
+  background: rgba(0, 0, 0, 0.72);
+  border-radius: 999px;
+  padding: 4px 7px;
+  font-size: 10px;
+  font-weight: 800;
+}
+.sampleHover {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: none;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.28);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+}
+.sampleHover iframe { width: 100%; height: 100%; border: 0; }
+.samplePlayer, .samplePlaceholder {
+  margin-top: 8px;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid var(--line);
+}
+.samplePlayer iframe { width: 100%; height: 100%; border: 0; }
+.samplePlaceholder {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 12px;
+  aspect-ratio: auto;
+  min-height: 88px;
+  background: linear-gradient(145deg, #2a1220, #121218);
+}
+.samplePlaceholder span { color: var(--accent); font-weight: 900; letter-spacing: 0.12em; }
+.samplePlaceholder p { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+.creatorVideoCard {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.creatorVideoMedia {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+  background: #16161f;
+}
+.creatorGradient {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 16px;
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255, 61, 110, 0.45), transparent 36%),
+    linear-gradient(160deg, #3a1830, #121218 70%);
+}
+.creatorGradient strong { font-size: 42px; }
+.creatorGradient span { display: block; margin-top: 8px; font-size: 13px; }
+.creatorVideoBody { padding: 12px; }
+.creatorVideoBody h3 { margin: 0 0 6px; font-size: 14px; }
+.creatorVideoBody p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  min-height: 36px;
+}
+.creatorVideoActions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.creatorVideoActions a:last-child { color: var(--accent); }
+
+@media (hover: hover) and (pointer: fine) {
+  .discoveryThumb:hover .sampleHover { display: grid; }
+}
+
+@media (min-width: 760px) {
+  .videoGrid, .creatorVideoGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .samplePageGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1100px) {
+  .videoGrid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .samplePageGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

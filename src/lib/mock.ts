@@ -14,6 +14,8 @@ export type Work = {
   platformSlug: string;
   isIndie: boolean;
   sampleUrl: string | null;
+  durationMinutes: number | null;
+  floorSlug: string | null;
 };
 
 export type MockCreator = {
@@ -21,6 +23,11 @@ export type MockCreator = {
   name: string;
   slug: string;
   description: string | null;
+  affiliateUrl: string | null;
+  imageUrl: string | null;
+  imagePermission: boolean;
+  platformSlug: string | null;
+  isFeatured: boolean;
 };
 
 export type MockGenre = {
@@ -55,7 +62,9 @@ export const mockWorks: Work[] = [
     platform: "FANZA",
     platformSlug: "fanza",
     isIndie: false,
-    sampleUrl: null,
+    sampleUrl: "mock-sample",
+    durationMinutes: 28,
+    floorSlug: "digital_doujin",
   },
   {
     id: "22222222-2222-4222-8222-222222222222",
@@ -72,7 +81,9 @@ export const mockWorks: Work[] = [
     platform: "Pcolle",
     platformSlug: "pcolle",
     isIndie: true,
-    sampleUrl: "https://www.pcolle.com/",
+    sampleUrl: "mock-sample",
+    durationMinutes: 42,
+    floorSlug: null,
   },
   {
     id: "33333333-3333-4333-8333-333333333333",
@@ -89,7 +100,9 @@ export const mockWorks: Work[] = [
     platform: "FC2",
     platformSlug: "fc2-content-market",
     isIndie: true,
-    sampleUrl: "https://www.fc2.com/",
+    sampleUrl: "mock-sample",
+    durationMinutes: 18,
+    floorSlug: null,
   },
   {
     id: "44444444-4444-4444-8444-444444444444",
@@ -107,6 +120,8 @@ export const mockWorks: Work[] = [
     platformSlug: "myfans",
     isIndie: true,
     sampleUrl: null,
+    durationMinutes: null,
+    floorSlug: null,
   },
   {
     id: "55555555-5555-4555-8555-555555555555",
@@ -123,7 +138,9 @@ export const mockWorks: Work[] = [
     platform: "FANZA",
     platformSlug: "fanza",
     isIndie: false,
-    sampleUrl: null,
+    sampleUrl: "mock-sample",
+    durationMinutes: 16,
+    floorSlug: "videoa",
   },
   {
     id: "66666666-6666-4666-8666-666666666666",
@@ -140,7 +157,9 @@ export const mockWorks: Work[] = [
     platform: "Pcolle",
     platformSlug: "pcolle",
     isIndie: true,
-    sampleUrl: "https://www.pcolle.com/",
+    sampleUrl: "mock-sample",
+    durationMinutes: 35,
+    floorSlug: null,
   },
   {
     id: "77777777-7777-4777-8777-777777777777",
@@ -158,6 +177,8 @@ export const mockWorks: Work[] = [
     platformSlug: "fc2-content-market",
     isIndie: true,
     sampleUrl: null,
+    durationMinutes: 12,
+    floorSlug: "videoc",
   },
   {
     id: "88888888-8888-4888-8888-888888888888",
@@ -175,6 +196,8 @@ export const mockWorks: Work[] = [
     platformSlug: "myfans",
     isIndie: true,
     sampleUrl: null,
+    durationMinutes: null,
+    floorSlug: null,
   },
 ];
 
@@ -184,36 +207,66 @@ export const mockCreators: MockCreator[] = [
     name: "Studio M.",
     slug: "studio-m",
     description: "同人サークル。物語性のある作品を継続して発表しています。",
+    affiliateUrl: null,
+    imageUrl: null,
+    imagePermission: false,
+    platformSlug: "fanza",
+    isFeatured: false,
   },
   {
     id: "c2222222-2222-4222-8222-222222222222",
     name: "Creator A",
     slug: "creator-a",
     description: "個人撮影クリエイター。新作の反応が安定しています。",
+    affiliateUrl: null,
+    imageUrl: null,
+    imagePermission: false,
+    platformSlug: "pcolle",
+    isFeatured: false,
   },
   {
     id: "c3333333-3333-4333-8333-333333333333",
     name: "Creator B",
     slug: "creator-b",
     description: "価格を抑えた作品が多く、初めての人にも選びやすい作家です。",
+    affiliateUrl: null,
+    imageUrl: null,
+    imagePermission: false,
+    platformSlug: "fc2-content-market",
+    isFeatured: false,
   },
   {
     id: "c4444444-4444-4444-8444-444444444444",
     name: "Creator C",
     slug: "creator-c",
     description: "MyFansで活動するクリエイター。掲載は許可済み素材のみです。",
+    affiliateUrl: "https://myfans.jp/",
+    imageUrl: null,
+    imagePermission: false,
+    platformSlug: "myfans",
+    isFeatured: true,
   },
   {
     id: "c5555555-5555-4555-8555-555555555555",
     name: "Circle Lumen",
     slug: "circle-lumen",
     description: "FANZA同人のサークル。読みやすい短編が中心です。",
+    affiliateUrl: null,
+    imageUrl: null,
+    imagePermission: false,
+    platformSlug: "fanza",
+    isFeatured: false,
   },
   {
     id: "c6666666-6666-4666-8666-666666666666",
     name: "Creator D",
     slug: "creator-d",
     description: "公式サンプル付きの個人作品を公開しています。",
+    affiliateUrl: "https://myfans.jp/",
+    imageUrl: null,
+    imagePermission: false,
+    platformSlug: "myfans",
+    isFeatured: true,
   },
 ];
 

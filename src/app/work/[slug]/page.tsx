@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { TrackedLink } from "@/components/TrackedLink";
 import { SensitiveThumb } from "@/components/SensitiveThumb";
 import { PrNotice } from "@/components/PrNotice";
+import { SamplePlayer } from "@/components/SamplePlayer";
+import { formatDuration } from "@/lib/sample";
 import { getWorkBySlug } from "@/lib/supabase";
 
 export default async function WorkPage({
@@ -34,6 +36,9 @@ export default async function WorkPage({
             <span className="badge accent">{work.platform}</span>
             {work.isIndie ? <span className="badge">個人撮影</span> : null}
             {work.sampleUrl ? <span className="badge">サンプルあり</span> : null}
+            {formatDuration(work.durationMinutes) ? (
+              <span className="badge">{formatDuration(work.durationMinutes)}</span>
+            ) : null}
           </div>
 
           <p className="eyebrow">
@@ -84,28 +89,7 @@ export default async function WorkPage({
           <p className="kicker">FREE PREVIEW</p>
           <h2 style={{ fontSize: 24, margin: "7px 0 8px" }}>公式サンプル</h2>
           <p className="shelfNote">販売元が提供する公式プレイヤーを表示しています。</p>
-          <div
-            style={{
-              position: "relative",
-              width: "100%",
-              maxWidth: 860,
-              aspectRatio: "16 / 9",
-              background: "#000",
-              borderRadius: 16,
-              overflow: "hidden",
-              border: "1px solid rgba(255,255,255,.08)",
-            }}
-          >
-            <iframe
-              src={work.sampleUrl}
-              title={`${work.title} サンプル動画`}
-              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-              allowFullScreen
-              loading="lazy"
-              referrerPolicy="strict-origin-when-cross-origin"
-              style={{ width: "100%", height: "100%", border: 0 }}
-            />
-          </div>
+          <SamplePlayer src={work.sampleUrl} title={work.title} />
         </section>
       ) : null}
     </main>
