@@ -40,6 +40,16 @@ export default async function CreatorDetailPage({
             </p>
 
             <div className="creatorDetailActions">
+              {creator.affiliateUrl ? (
+                <a
+                  href={creator.affiliateUrl}
+                  className="primary"
+                  target="_blank"
+                  rel="sponsored nofollow noopener noreferrer"
+                >
+                  【PR】クリエイターページを見る
+                </a>
+              ) : null}
               <Link href="/creators" className="secondary">
                 クリエイター一覧へ
               </Link>

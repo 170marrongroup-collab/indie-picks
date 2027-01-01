@@ -16,6 +16,10 @@ type Body = {
   sourceRank?: unknown;
   sourceRankType?: unknown;
   genreIds?: unknown;
+  description?: unknown;
+  imagePermission?: unknown;
+  creatorAffiliateUrl?: unknown;
+  featuredCreator?: unknown;
 };
 
 function text(value: unknown) {
@@ -131,20 +135,50 @@ async function getPlatform(platform: string) {
   return created[0];
 }
 
-async function getCreatorId(name: string) {
+async function getCreatorId(
+  name: string,
+  extra?: {
+    description?: string | null;
+    affiliateUrl?: string | null;
+    imageUrl?: string | null;
+    imagePermission?: boolean;
+    platformSlug?: string | null;
+    featured?: boolean;
+  }
+) {
   if (!name) return null;
 
   const slug = slugify(`creator-${name}`, hashSlug("creator", name));
+  const payload: Record<string, unknown> = { name, slug, is_active: true };
 
-  const rows = await sb("creators?on_conflict=slug", {
-    method: "POST",
-    headers: {
-      Prefer: "resolution=merge-duplicates,return=representation",
-    },
-    body: JSON.stringify([{ name, slug, is_active: true }]),
-  });
+  if (extra?.description) payload.description = extra.description;
+  if (extra?.affiliateUrl) payload.affiliate_url = extra.affiliateUrl;
+  if (extra?.platformSlug) payload.platform_slug = extra.platformSlug;
+  if (extra?.featured) payload.is_featured = true;
+  if (extra?.imagePermission && extra.imageUrl) {
+    payload.image_url = extra.imageUrl;
+    payload.image_permission = true;
+  }
 
-  return rows?.[0]?.id ?? null;
+  try {
+    const rows = await sb("creators?on_conflict=slug", {
+      method: "POST",
+      headers: {
+        Prefer: "resolution=merge-duplicates,return=representation",
+      },
+      body: JSON.stringify([payload]),
+    });
+    return rows?.[0]?.id ?? null;
+  } catch {
+    const rows = await sb("creators?on_conflict=slug", {
+      method: "POST",
+      headers: {
+        Prefer: "resolution=merge-duplicates,return=representation",
+      },
+      body: JSON.stringify([{ name, slug, is_active: true }]),
+    });
+    return rows?.[0]?.id ?? null;
+  }
 }
 
 async function replaceGenres(workId: string, genreIds: string[]) {
@@ -220,6 +254,10 @@ export async function POST(request: Request) {
   const sourceRankType = text(body.sourceRankType) || "manual";
   const price = nullableNumber(body.price);
   const genreIds = ids(body.genreIds);
+  const description = text(body.description);
+  const imagePermission = Boolean(body.imagePermission);
+  const creatorAffiliateUrl = text(body.creatorAffiliateUrl) || affiliateUrl;
+  const featuredCreator = Boolean(body.featuredCreator);
 
   if (!["Pcolle", "FC2", "MyFans"].includes(platform)) {
     return NextResponse.json({ error: "販売元が不正です。" }, { status: 400 });
@@ -245,9 +283,28 @@ export async function POST(request: Request) {
     );
   }
 
+  if (platform === "MyFans" && imageUrl && !imagePermission) {
+    return NextResponse.json(
+      { error: "MyFansの画像を掲載する場合は、クリエイターの掲載許可チェックが必要です。" },
+      { status: 400 }
+    );
+  }
+
   try {
     const platformRow = await getPlatform(platform);
-    const creatorId = await getCreatorId(creator);
+    const creatorId = await getCreatorId(creator, {
+      description: description || null,
+      affiliateUrl: platform === "MyFans" ? creatorAffiliateUrl : null,
+      imageUrl: imageUrl || null,
+      imagePermission: platform === "MyFans" ? imagePermission : false,
+      platformSlug:
+        platform === "MyFans"
+          ? "myfans"
+          : platform === "Pcolle"
+            ? "pcolle"
+            : "fc2-content-market",
+      featured: platform === "MyFans" && featuredCreator,
+    });
     const prefix =
       platform === "Pcolle" ? "pcolle" : platform === "MyFans" ? "myfans" : "fc2";
     const slug = slugify(`${prefix}-${resolvedExternalId}`, hashSlug(prefix, resolvedExternalId));
@@ -264,8 +321,9 @@ export async function POST(request: Request) {
           external_id: resolvedExternalId,
           title,
           slug,
-          description: null,
-          image_url: imageUrl || null,
+          description: description || null,
+          image_url:
+            platform === "MyFans" && !imagePermission ? null : imageUrl || null,
           affiliate_url: affiliateUrl,
           price,
           score: initialScore(sourceRank, sourceRankType, sampleUrl),

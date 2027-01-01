@@ -30,6 +30,8 @@ npm run dev
 
 クリック記録テーブル名は既存実装に合わせて `click_events` です。
 
+動画・MyFans向けの列を足したあとは、同じ `supabase/schema.sql` をもう一度 SQL Editor で実行してください。追加されるのは `works.sample_embed_url` / `duration_minutes` / `floor_slug` と、`creators.affiliate_url` / `image_url` / `image_permission` / `platform_slug` / `is_featured` です。
+
 ## FANZA 自動同期
 
 GitHub Actions（`.github/workflows/fanza-sync.yml`）が `node scripts/sync-fanza.mjs` を実行します。

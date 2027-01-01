@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { CategoryNav } from "@/components/CategoryNav";
 
 const links = [
-  { href: "/ranking", label: "ランキング" },
+  { href: "/ranking", label: "人気" },
   { href: "/new", label: "新着" },
-  { href: "/genres", label: "ジャンル" },
+  { href: "/free", label: "無料動画" },
   { href: "/creators", label: "クリエイター" },
 ];
 
@@ -34,6 +35,7 @@ export function Header() {
           </nav>
         </div>
       </header>
+      <CategoryNav />
       <nav className="mobileNav" aria-label="メイン">
         <Link href="/">ホーム</Link>
         {links.map((link) => (

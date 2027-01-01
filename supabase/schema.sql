@@ -483,3 +483,24 @@ where slug = 'doujin'
     from public.genres
     where is_featured = true
   );
+
+-- ---------------------------------------------------------------------------
+-- video / MyFans additions (idempotent)
+-- Re-run this whole file after deploy. Existing rows are preserved.
+-- ---------------------------------------------------------------------------
+alter table public.works add column if not exists sample_embed_url text;
+alter table public.works add column if not exists duration_minutes integer;
+alter table public.works add column if not exists floor_slug text;
+
+alter table public.creators add column if not exists affiliate_url text;
+alter table public.creators add column if not exists image_url text;
+alter table public.creators add column if not exists image_permission boolean default false;
+alter table public.creators add column if not exists platform_slug text;
+alter table public.creators add column if not exists is_featured boolean default false;
+
+create index if not exists works_sample_score_idx
+  on public.works (is_active, score desc)
+  where sample_url is not null;
+
+create index if not exists creators_platform_featured_idx
+  on public.creators (platform_slug, is_featured, is_active);

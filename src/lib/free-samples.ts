@@ -12,6 +12,7 @@ export type FreeSampleWork = {
   creator: string;
   platform: string;
   platformSlug: string;
+  durationMinutes: number | null;
 };
 
 type RawFreeSampleWork = {
@@ -22,6 +23,7 @@ type RawFreeSampleWork = {
   sample_url: string | null;
   affiliate_url: string | null;
   score: number | string | null;
+  duration_minutes?: number | null;
   creators: { name: string } | { name: string }[] | null;
   platforms:
     | { name: string; slug: string }
@@ -63,6 +65,7 @@ function mockFreeSamples(limit: number): FreeSampleWork[] {
       creator: work.creator,
       platform: work.platform,
       platformSlug: work.platformSlug,
+      durationMinutes: work.durationMinutes,
     }));
 }
 
@@ -75,7 +78,7 @@ export async function getFreeSampleWorks(
 
   try {
     const select =
-      "id,slug,title,image_url,sample_url,affiliate_url,score,creators(name),platforms(name,slug)";
+      "id,slug,title,image_url,sample_url,affiliate_url,score,duration_minutes,creators(name),platforms(name,slug)";
 
     const path =
       `works?select=${encodeURIComponent(select)}` +
@@ -98,6 +101,63 @@ export async function getFreeSampleWorks(
 
     if (!response.ok) {
       const body = await response.text();
+      if (/duration_minutes/.test(body)) {
+        const fallbackPath =
+          `works?select=${encodeURIComponent(
+            "id,slug,title,image_url,sample_url,affiliate_url,score,creators(name),platforms(name,slug)"
+          )}` +
+          `&is_active=eq.true` +
+          `&sample_url=not.is.null` +
+          `&order=score.desc.nullslast,created_at.desc` +
+          `&limit=${limit}`;
+        const fallback = await fetch(
+          `${url.replace(/\/$/, "")}/rest/v1/${fallbackPath}`,
+          {
+            headers: {
+              apikey: key,
+              Authorization: `Bearer ${key}`,
+              Accept: "application/json",
+            },
+            cache: "no-store",
+          }
+        );
+        if (!fallback.ok) {
+          throw new Error(
+            `Free sample ranking failed (${fallback.status}): ${await fallback.text()}`
+          );
+        }
+        const fallbackRows = (await fallback.json()) as RawFreeSampleWork[];
+        return fallbackRows
+          .filter(
+            (
+              row
+            ): row is RawFreeSampleWork & {
+              sample_url: string;
+            } => Boolean(row.sample_url)
+          )
+          .map((row) => {
+            const platform = one(row.platforms);
+            const platformName = platform?.name ?? "Unknown";
+            const platformSlug = platform?.slug ?? "unknown";
+            const rawScore =
+              typeof row.score === "string"
+                ? Number(row.score)
+                : row.score ?? 0;
+            return {
+              id: row.id,
+              slug: row.slug,
+              title: row.title,
+              imageUrl: row.image_url,
+              sampleUrl: row.sample_url,
+              affiliateUrl: row.affiliate_url,
+              score: Number.isFinite(rawScore) ? Math.round(rawScore) : 0,
+              creator: one(row.creators)?.name ?? "販売者未設定",
+              platform: shortPlatform(platformName, platformSlug),
+              platformSlug,
+              durationMinutes: null,
+            };
+          });
+      }
       throw new Error(
         `Free sample ranking failed (${response.status}): ${body}`
       );
@@ -143,6 +203,7 @@ export async function getFreeSampleWorks(
             platformSlug
           ),
           platformSlug,
+          durationMinutes: row.duration_minutes ?? null,
         };
       });
   } catch (error) {

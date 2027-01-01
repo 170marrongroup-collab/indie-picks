@@ -41,10 +41,13 @@ type Form = {
   sourceRank: string;
   sourceRankType: string;
   genreIds: string[];
+  description: string;
+  imagePermission: boolean;
+  featuredCreator: boolean;
 };
 
 const initialForm: Form = {
-  platform: "Pcolle",
+  platform: "MyFans",
   affiliateHtml: "",
   playerHtml: "",
   externalId: "",
@@ -57,6 +60,9 @@ const initialForm: Form = {
   sourceRank: "",
   sourceRankType: "manual",
   genreIds: [],
+  description: "",
+  imagePermission: false,
+  featuredCreator: true,
 };
 
 function one<T>(value: T | T[] | null): T | null {
@@ -201,6 +207,10 @@ export default function AdminWorksPage() {
         sourceRank: form.sourceRank ? Number(form.sourceRank) : null,
         sourceRankType: form.sourceRankType,
         genreIds: form.genreIds,
+        description: form.description,
+        imagePermission: form.imagePermission,
+        creatorAffiliateUrl: form.affiliateUrl,
+        featuredCreator: form.featuredCreator,
       }),
     });
 
@@ -280,15 +290,15 @@ export default function AdminWorksPage() {
             }
             style={input}
           >
+            <option value="MyFans">MyFans（スマホ向け手動登録）</option>
             <option value="Pcolle">Pcolle</option>
             <option value="FC2">FC2</option>
-            <option value="MyFans">MyFans</option>
           </select>
 
           {form.platform === "MyFans" ? (
             <p style={{ color: "#999", fontSize: 12, lineHeight: 1.7 }}>
-              MyFansは公式の商品APIがないため、アフィリエイト管理画面で発行したURLを手動登録します。
-              サムネイルはクリエイターが掲載を許可したものだけを使ってください。商品IDは空欄でも登録できます。
+              MyFansは公式APIがないため、投稿またはクリエイターのアフィリエイトURLを貼るだけで登録できます。
+              画像は許可がある場合だけURLを入れてください。許可がない場合は文字とグラデーションのカードで表示します。
             </p>
           ) : (
             <>
@@ -343,12 +353,39 @@ export default function AdminWorksPage() {
           <Field
             labelText={
               form.platform === "MyFans"
-                ? "画像URL（許可済みサムネイル）"
+                ? "画像URL（許可済みサムネイル・任意）"
                 : "画像URL"
             }
             value={form.imageUrl}
             onChange={(v) => set("imageUrl", v)}
           />
+
+          {form.platform === "MyFans" ? (
+            <>
+              <label style={label}>短い紹介文</label>
+              <textarea
+                value={form.description}
+                onChange={(e) => set("description", e.target.value)}
+                style={{ ...input, minHeight: 76 }}
+              />
+              <label style={genreChoice}>
+                <input
+                  type="checkbox"
+                  checked={form.imagePermission}
+                  onChange={(e) => set("imagePermission", e.target.checked)}
+                />
+                <span>画像の掲載許可を得ています</span>
+              </label>
+              <label style={genreChoice}>
+                <input
+                  type="checkbox"
+                  checked={form.featuredCreator}
+                  onChange={(e) => set("featuredCreator", e.target.checked)}
+                />
+                <span>MyFans注目クリエイターに出す</span>
+              </label>
+            </>
+          ) : null}
           <Field
             labelText="アフィリエイトURL"
             value={form.affiliateUrl}
