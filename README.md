@@ -20,8 +20,8 @@ npm run dev
 
 ## Supabase
 
-1. 新規プロジェクトを作成
-2. `supabase/schema.sql` を SQL Editor で実行
+1. 新規でも既存でも、`supabase/schema.sql` を SQL Editor で実行できます
+2. 既存DBでも再実行できます。足りない列は追加し、すでにおすすめジャンルがある場合はそれを残します
 3. 次の環境変数をホストに設定
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`（anon / publishable key）

@@ -1,6 +1,7 @@
 -- H-ITEM TREND / H-IT
--- Run this in the Supabase SQL editor (or `psql`) on a new project.
--- Safe to re-run: objects are created IF NOT EXISTS where possible.
+-- Safe to run on a new project and to re-run on an existing database.
+-- Existing tables are left in place; missing columns, indexes, policies,
+-- and triggers are added only when needed.
 
 create extension if not exists "pgcrypto";
 
@@ -14,14 +15,10 @@ create table if not exists public.platforms (
   created_at timestamptz not null default now()
 );
 
-insert into public.platforms (name, slug)
-values
-  ('FANZA', 'fanza'),
-  ('Pcolle', 'pcolle'),
-  ('FC2', 'fc2-content-market'),
-  ('MyFans', 'myfans')
-on conflict (slug) do update
-set name = excluded.name;
+alter table public.platforms add column if not exists id uuid default gen_random_uuid();
+alter table public.platforms add column if not exists name text;
+alter table public.platforms add column if not exists slug text;
+alter table public.platforms add column if not exists created_at timestamptz default now();
 
 -- ---------------------------------------------------------------------------
 -- creators
@@ -35,8 +32,12 @@ create table if not exists public.creators (
   created_at timestamptz not null default now()
 );
 
-create index if not exists creators_active_name_idx
-  on public.creators (is_active, name);
+alter table public.creators add column if not exists id uuid default gen_random_uuid();
+alter table public.creators add column if not exists name text;
+alter table public.creators add column if not exists slug text;
+alter table public.creators add column if not exists description text;
+alter table public.creators add column if not exists is_active boolean default true;
+alter table public.creators add column if not exists created_at timestamptz default now();
 
 -- ---------------------------------------------------------------------------
 -- genres
@@ -51,9 +52,13 @@ create table if not exists public.genres (
   created_at timestamptz not null default now()
 );
 
-create unique index if not exists genres_one_featured_idx
-  on public.genres (is_featured)
-  where is_featured = true;
+alter table public.genres add column if not exists id uuid default gen_random_uuid();
+alter table public.genres add column if not exists name text;
+alter table public.genres add column if not exists slug text;
+alter table public.genres add column if not exists pcolle_category_id integer;
+alter table public.genres add column if not exists is_featured boolean default false;
+alter table public.genres add column if not exists featured_description text;
+alter table public.genres add column if not exists created_at timestamptz default now();
 
 -- ---------------------------------------------------------------------------
 -- works
@@ -81,18 +86,26 @@ create table if not exists public.works (
   updated_at timestamptz not null default now()
 );
 
-create unique index if not exists works_platform_external_uidx
-  on public.works (platform_id, external_id)
-  where external_id is not null;
-
-create index if not exists works_active_score_idx
-  on public.works (is_active, score desc);
-
-create index if not exists works_active_published_idx
-  on public.works (is_active, published_at desc nulls last);
-
-create index if not exists works_creator_idx
-  on public.works (creator_id);
+alter table public.works add column if not exists id uuid default gen_random_uuid();
+alter table public.works add column if not exists platform_id uuid;
+alter table public.works add column if not exists creator_id uuid;
+alter table public.works add column if not exists external_id text;
+alter table public.works add column if not exists slug text;
+alter table public.works add column if not exists title text;
+alter table public.works add column if not exists description text;
+alter table public.works add column if not exists image_url text;
+alter table public.works add column if not exists affiliate_url text;
+alter table public.works add column if not exists sample_url text;
+alter table public.works add column if not exists price integer;
+alter table public.works add column if not exists score numeric default 0;
+alter table public.works add column if not exists source_rank integer;
+alter table public.works add column if not exists source_rank_type text;
+alter table public.works add column if not exists published_at timestamptz;
+alter table public.works add column if not exists is_active boolean default true;
+alter table public.works add column if not exists is_indie boolean default false;
+alter table public.works add column if not exists imported_manually boolean default false;
+alter table public.works add column if not exists created_at timestamptz default now();
+alter table public.works add column if not exists updated_at timestamptz default now();
 
 -- ---------------------------------------------------------------------------
 -- work_genres
@@ -103,8 +116,8 @@ create table if not exists public.work_genres (
   primary key (work_id, genre_id)
 );
 
-create index if not exists work_genres_genre_idx
-  on public.work_genres (genre_id);
+alter table public.work_genres add column if not exists work_id uuid;
+alter table public.work_genres add column if not exists genre_id uuid;
 
 -- ---------------------------------------------------------------------------
 -- click_events (application table name; equivalent to a clicks log)
@@ -118,11 +131,12 @@ create table if not exists public.click_events (
   created_at timestamptz not null default now()
 );
 
-create index if not exists click_events_work_created_idx
-  on public.click_events (work_id, created_at desc);
-
-create index if not exists click_events_created_idx
-  on public.click_events (created_at desc);
+alter table public.click_events add column if not exists id uuid default gen_random_uuid();
+alter table public.click_events add column if not exists work_id uuid;
+alter table public.click_events add column if not exists source text;
+alter table public.click_events add column if not exists referrer text;
+alter table public.click_events add column if not exists user_agent text;
+alter table public.click_events add column if not exists created_at timestamptz default now();
 
 -- ---------------------------------------------------------------------------
 -- daily_rankings
@@ -135,6 +149,231 @@ create table if not exists public.daily_rankings (
   primary key (ranking_date, rank),
   unique (ranking_date, work_id)
 );
+
+alter table public.daily_rankings add column if not exists ranking_date date;
+alter table public.daily_rankings add column if not exists rank integer;
+alter table public.daily_rankings add column if not exists work_id uuid;
+alter table public.daily_rankings add column if not exists score numeric default 0;
+
+-- ---------------------------------------------------------------------------
+-- unique indexes used by upserts / ranking writes
+-- Skip creation when existing rows already violate the uniqueness rule.
+-- ---------------------------------------------------------------------------
+do $$
+begin
+  if not exists (
+    select 1 from pg_indexes
+    where schemaname = 'public' and indexname = 'platforms_slug_uidx'
+  ) and not exists (
+    select 1
+    from pg_constraint
+    where conrelid = 'public.platforms'::regclass
+      and contype in ('u', 'p')
+      and pg_get_constraintdef(oid) ilike '%(slug)%'
+  ) then
+    if exists (
+      select slug from public.platforms
+      where slug is not null
+      group by slug
+      having count(*) > 1
+    ) then
+      raise notice 'platforms.slug has duplicates; unique index was not created';
+    else
+      create unique index platforms_slug_uidx on public.platforms (slug);
+    end if;
+  end if;
+end $$;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_indexes
+    where schemaname = 'public' and indexname = 'creators_slug_uidx'
+  ) and not exists (
+    select 1
+    from pg_constraint
+    where conrelid = 'public.creators'::regclass
+      and contype in ('u', 'p')
+      and pg_get_constraintdef(oid) ilike '%(slug)%'
+  ) then
+    if exists (
+      select slug from public.creators
+      where slug is not null
+      group by slug
+      having count(*) > 1
+    ) then
+      raise notice 'creators.slug has duplicates; unique index was not created';
+    else
+      create unique index creators_slug_uidx on public.creators (slug);
+    end if;
+  end if;
+end $$;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_indexes
+    where schemaname = 'public' and indexname = 'genres_slug_uidx'
+  ) and not exists (
+    select 1
+    from pg_constraint
+    where conrelid = 'public.genres'::regclass
+      and contype in ('u', 'p')
+      and pg_get_constraintdef(oid) ilike '%(slug)%'
+  ) then
+    if exists (
+      select slug from public.genres
+      where slug is not null
+      group by slug
+      having count(*) > 1
+    ) then
+      raise notice 'genres.slug has duplicates; unique index was not created';
+    else
+      create unique index genres_slug_uidx on public.genres (slug);
+    end if;
+  end if;
+end $$;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_indexes
+    where schemaname = 'public' and indexname = 'works_slug_uidx'
+  ) and not exists (
+    select 1
+    from pg_constraint
+    where conrelid = 'public.works'::regclass
+      and contype in ('u', 'p')
+      and pg_get_constraintdef(oid) ilike '%(slug)%'
+  ) then
+    if exists (
+      select slug from public.works
+      where slug is not null
+      group by slug
+      having count(*) > 1
+    ) then
+      raise notice 'works.slug has duplicates; unique index was not created';
+    else
+      create unique index works_slug_uidx on public.works (slug);
+    end if;
+  end if;
+end $$;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_indexes
+    where schemaname = 'public' and indexname = 'works_platform_external_uidx'
+  ) then
+    if exists (
+      select platform_id, external_id
+      from public.works
+      where platform_id is not null and external_id is not null
+      group by platform_id, external_id
+      having count(*) > 1
+    ) then
+      raise notice 'works has duplicate platform_id/external_id pairs; unique index was not created';
+    else
+      create unique index works_platform_external_uidx
+        on public.works (platform_id, external_id)
+        where external_id is not null;
+    end if;
+  end if;
+end $$;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_indexes
+    where schemaname = 'public' and indexname = 'daily_rankings_date_work_uidx'
+  ) and not exists (
+    select 1
+    from pg_constraint
+    where conrelid = 'public.daily_rankings'::regclass
+      and contype in ('u', 'p')
+      and pg_get_constraintdef(oid) ilike '%ranking_date%'
+      and pg_get_constraintdef(oid) ilike '%work_id%'
+  ) then
+    if exists (
+      select ranking_date, work_id
+      from public.daily_rankings
+      where ranking_date is not null and work_id is not null
+      group by ranking_date, work_id
+      having count(*) > 1
+    ) then
+      raise notice 'daily_rankings has duplicate ranking_date/work_id pairs; unique index was not created';
+    else
+      create unique index daily_rankings_date_work_uidx
+        on public.daily_rankings (ranking_date, work_id);
+    end if;
+  end if;
+end $$;
+
+-- Keep at most one featured genre before creating the partial unique index.
+update public.genres
+set is_featured = false
+where is_featured = true
+  and id not in (
+    select id
+    from public.genres
+    where is_featured = true
+    order by created_at nulls last, id
+    limit 1
+  );
+
+create unique index if not exists genres_one_featured_idx
+  on public.genres (is_featured)
+  where is_featured = true;
+
+create index if not exists creators_active_name_idx
+  on public.creators (is_active, name);
+
+create index if not exists works_active_score_idx
+  on public.works (is_active, score desc);
+
+create index if not exists works_active_published_idx
+  on public.works (is_active, published_at desc nulls last);
+
+create index if not exists works_creator_idx
+  on public.works (creator_id);
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_indexes
+    where schemaname = 'public' and indexname = 'work_genres_pkey'
+  ) and not exists (
+    select 1 from pg_indexes
+    where schemaname = 'public' and indexname = 'work_genres_work_genre_uidx'
+  ) and not exists (
+    select 1
+    from pg_constraint
+    where conrelid = 'public.work_genres'::regclass
+      and contype = 'p'
+  ) then
+    if exists (
+      select work_id, genre_id
+      from public.work_genres
+      where work_id is not null and genre_id is not null
+      group by work_id, genre_id
+      having count(*) > 1
+    ) then
+      raise notice 'work_genres has duplicate pairs; unique index was not created';
+    else
+      create unique index work_genres_work_genre_uidx
+        on public.work_genres (work_id, genre_id);
+    end if;
+  end if;
+end $$;
+
+create index if not exists work_genres_genre_idx
+  on public.work_genres (genre_id);
+
+create index if not exists click_events_work_created_idx
+  on public.click_events (work_id, created_at desc);
+
+create index if not exists click_events_created_idx
+  on public.click_events (created_at desc);
 
 -- ---------------------------------------------------------------------------
 -- updated_at trigger
@@ -211,12 +450,36 @@ create policy "public read daily_rankings"
 -- click_events: no anon insert/select. The Next.js /api/click route uses the secret key.
 
 -- ---------------------------------------------------------------------------
--- starter genres (optional; admin can add more)
+-- seed platforms / starter genres
 -- ---------------------------------------------------------------------------
+insert into public.platforms (name, slug)
+values
+  ('FANZA', 'fanza'),
+  ('Pcolle', 'pcolle'),
+  ('FC2', 'fc2-content-market'),
+  ('MyFans', 'myfans')
+on conflict (slug) do update
+set name = excluded.name;
+
 insert into public.genres (name, slug, is_featured, featured_description)
 values
-  ('同人', 'doujin', true, 'FANZA同人を中心に、いま見つけたい作品をピックアップ。'),
+  ('同人', 'doujin', false, null),
   ('個人撮影', 'indie', false, null),
   ('コスプレ', 'cosplay', false, null),
   ('ファンクラブ', 'fanclub', false, null)
 on conflict (slug) do nothing;
+
+-- Feature 同人 only when the project does not already have a featured genre.
+update public.genres
+set
+  is_featured = true,
+  featured_description = coalesce(
+    featured_description,
+    'FANZA同人を中心に、いま見つけたい作品をピックアップ。'
+  )
+where slug = 'doujin'
+  and not exists (
+    select 1
+    from public.genres
+    where is_featured = true
+  );
