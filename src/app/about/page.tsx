@@ -12,7 +12,7 @@ export default function AboutPage() {
       <p className="kicker">ABOUT</p>
       <h1>運営者情報 / お問い合わせ</h1>
       <p className="lead">
-        公開前のプレースホルダーです。運営開始までに、実際の連絡先へ差し替えてください。
+        掲載内容の修正依頼、権利関係、広告掲載に関する連絡は、下記メールで受け付けます。
       </p>
 
       <section>
@@ -22,14 +22,16 @@ export default function AboutPage() {
 
       <section>
         <h2>運営者</h2>
-        <p>個人運営（氏名・所在地は公開準備中）</p>
+        <p>H-ITEM TREND 運営事務局</p>
       </section>
 
       <section>
         <h2>お問い合わせ</h2>
         <p>
-          掲載内容の修正依頼、権利関係、広告掲載に関する連絡先は準備中です。
-          公開時にメールアドレスまたはフォームを掲載します。
+          メール:{" "}
+          <a href="mailto:170.marrongroup@gmail.com">
+            170.marrongroup@gmail.com
+          </a>
         </p>
       </section>
 

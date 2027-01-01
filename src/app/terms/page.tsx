@@ -60,6 +60,17 @@ export default function TermsPage() {
         <h2>7. 規約の変更</h2>
         <p>本規約は必要に応じて改定します。改定後の内容は本ページに掲載した時点で効力を生じます。</p>
       </section>
+
+      <section>
+        <h2>8. お問い合わせ</h2>
+        <p>
+          本規約に関するお問い合わせは、H-ITEM TREND 運営事務局（
+          <a href="mailto:170.marrongroup@gmail.com">
+            170.marrongroup@gmail.com
+          </a>
+          ）までご連絡ください。
+        </p>
+      </section>
     </main>
   );
 }

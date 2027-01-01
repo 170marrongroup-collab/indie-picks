@@ -52,7 +52,11 @@ export default function PrivacyPage() {
       <section>
         <h2>6. お問い合わせ</h2>
         <p>
-          個人情報の取り扱いに関するお問い合わせは、運営者情報ページをご確認ください。
+          個人情報の取り扱いに関するお問い合わせは、H-ITEM TREND 運営事務局（
+          <a href="mailto:170.marrongroup@gmail.com">
+            170.marrongroup@gmail.com
+          </a>
+          ）までご連絡ください。
         </p>
       </section>
     </main>
