@@ -1,4 +1,5 @@
 import "server-only";
+import { mockWorksSortedByScore } from "@/lib/mock";
 
 export type DiscoveryWork = {
   id: string;
@@ -60,6 +61,8 @@ function shortPlatform(
   if (!platform) return "Unknown";
   if (platform.slug === "fc2-content-market") return "FC2";
   if (platform.slug === "pcolle") return "Pcolle";
+  if (platform.slug === "myfans") return "MyFans";
+  if (platform.slug === "fanza") return "FANZA";
   return platform.name;
 }
 
@@ -136,7 +139,47 @@ function uniqueById(
   return result;
 }
 
+function mockDiscoveryWorks(limit: number): DiscoveryWork[] {
+  return mockWorksSortedByScore()
+    .filter((work) => work.isIndie)
+    .slice(0, limit)
+    .map((work) => ({
+      id: work.id,
+      slug: work.slug,
+      title: work.title,
+      imageUrl: work.imageUrl,
+      creator: work.creator,
+      platform: work.platform,
+      score: work.score,
+      sampleUrl: work.sampleUrl,
+      detail7: 0,
+      affiliate7: 0,
+      detail30: 0,
+      affiliate30: 0,
+      ctr7: 0,
+      ctr30: 0,
+      risingScore: work.score,
+      attentionScore: work.score,
+    }));
+}
+
 export async function getDiscoveryShelves(
+  limit = 8
+): Promise<DiscoveryShelves> {
+  if (!url || !secret) {
+    const works = mockDiscoveryWorks(limit);
+    return { rising: works, highCtr: works, attention: works };
+  }
+
+  try {
+    return await loadDiscoveryShelves(limit);
+  } catch (error) {
+    console.error("[discovery-ranking]", error);
+    return { rising: [], highCtr: [], attention: [] };
+  }
+}
+
+async function loadDiscoveryShelves(
   limit = 8
 ): Promise<DiscoveryShelves> {
   const now = new Date();

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { PrNotice } from "@/components/PrNotice";
 
 type PcolleRankingProps = {
   type?: "rankingRealtime" | "ranking2week" | "new";
@@ -42,7 +43,8 @@ export function PcolleRanking({
         data-affiliateid={AFFILIATE_ID}
         data-affiliatetype={type}
       />
-      <div className="pcolleOfficialNote">掲載元：Pcolle</div>
+      <div className="pcolleOfficialNote">掲載元：Pcolle 公式ランキングパーツ</div>
+      <PrNotice compact />
     </div>
   );
 }

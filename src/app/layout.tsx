@@ -1,6 +1,16 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { Noto_Sans_JP } from "next/font/google";
 import "./globals.css";
+import { AgeGate } from "@/components/AgeGate";
+import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+
+const notoSansJp = Noto_Sans_JP({
+  subsets: ["latin"],
+  weight: ["400", "500", "700", "900"],
+  display: "swap",
+});
 
 const siteUrl = "https://h-item.net";
 
@@ -14,6 +24,20 @@ export const metadata: Metadata = {
     "H-IT（H-ITEM TREND／えっちいっと）は、個人・同人作品をランキング、新着、ジャンル、クリエイターから探せる大人向け発見メディアです。",
   applicationName: "H-IT",
   alternates: { canonical: "/" },
+  robots: {
+    index: true,
+    follow: true,
+    nocache: false,
+    googleBot: {
+      index: true,
+      follow: true,
+      noimageindex: true,
+    },
+  },
+  other: {
+    rating: "adult",
+    "rating-standard": "RTA-5042-1996-1400-1577-RTA",
+  },
   openGraph: {
     type: "website",
     locale: "ja_JP",
@@ -28,26 +52,28 @@ export const metadata: Metadata = {
     title: "H-IT（えっちいっと）| H-ITEM TREND",
     description: "個人作品を、もっと見つけやすく。",
   },
-  icons: {
-    icon: "/icon.svg",
-    shortcut: "/icon.svg",
-    apple: "/icon.svg",
-  },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const store = await cookies();
+  const ageOk = store.get("hit_age_ok")?.value === "1";
+
   return (
     <html lang="ja">
-      <body>
-        <Header />
-        {children}
-        <footer>
-          <div className="wrap">
-            18歳以上向けコンテンツを扱うメディアです。掲載・広告表記・権利処理は各サービス規約に準拠して運営します。
-            <br />
-            © 2026 H-IT / H-ITEM TREND
-          </div>
-        </footer>
+      <body className={notoSansJp.className}>
+        {ageOk ? (
+          <>
+            <Header />
+            {children}
+            <Footer />
+          </>
+        ) : (
+          <AgeGate />
+        )}
       </body>
     </html>
   );

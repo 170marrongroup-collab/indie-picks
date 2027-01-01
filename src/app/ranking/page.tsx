@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { WorkCard } from "@/components/WorkCard";
+import { PcolleRanking } from "@/components/PcolleRanking";
 import { getTopWorks } from "@/lib/supabase";
 
 export const metadata: Metadata = {
@@ -52,6 +53,16 @@ export default async function Page() {
         ) : (
           <p className="lead">ランキング対象の作品を準備中です。</p>
         )}
+      </section>
+
+      <section className="discoveryShelf">
+        <div className="discoveryShelfHead">
+          <div>
+            <p className="kicker">PCOLLE</p>
+            <h2>Pcolle リアルタイム人気</h2>
+          </div>
+        </div>
+        <PcolleRanking type="rankingRealtime" count={5} height={150} direction="horizontal" />
       </section>
     </main>
   );

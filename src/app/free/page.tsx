@@ -1,5 +1,5 @@
-import Image from "next/image";
 import { TrackedLink } from "@/components/TrackedLink";
+import { SensitiveThumb } from "@/components/SensitiveThumb";
 import { getFreeSampleWorks } from "@/lib/free-samples";
 
 export default async function FreeSamplePage() {
@@ -54,19 +54,12 @@ export default async function FreeSamplePage() {
                     : ""
                 }`}
               >
-                {work.imageUrl ? (
-                  <Image
-                    src={work.imageUrl}
-                    alt={work.title}
-                    fill
-                    sizes="220px"
-                    className="discoveryWorkImage"
-                  />
-                ) : (
-                  <div className="discoveryNoImage">
-                    H-IT
-                  </div>
-                )}
+                <SensitiveThumb
+                  src={work.imageUrl}
+                  alt={work.title}
+                  sizes="220px"
+                  className="discoveryWorkImage"
+                />
 
                 <span className="rankPill">
                   #{index + 1}

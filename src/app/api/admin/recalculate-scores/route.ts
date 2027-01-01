@@ -69,7 +69,7 @@ export async function POST() {
 
   try {
     const works = await supabase(
-      "works?select=id,title,published_at,source_rank,source_rank_type,sample_url&is_indie=eq.true&is_active=eq.true&limit=1000"
+      "works?select=id,title,published_at,source_rank,source_rank_type,sample_url&is_active=eq.true&limit=2000"
     );
 
     const since = new Date(Date.now() - 30 * 86400000).toISOString();

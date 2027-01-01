@@ -42,12 +42,17 @@ function nullableNumber(v: unknown) {
 async function creatorIdFor(name: string) {
   if (!name) return null;
 
-  const slug =
-    `creator-${name}`
-      .toLowerCase()
-      .replace(/[^a-z0-9_-]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 90) || `creator-${Date.now()}`;
+  const ascii = `creator-${name}`
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 90);
+  let hash = 2166136261;
+  for (let i = 0; i < name.length; i += 1) {
+    hash ^= name.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const slug = ascii || `creator-${(hash >>> 0).toString(16)}`;
 
   const rows = await sb("creators?on_conflict=slug", {
     method: "POST",

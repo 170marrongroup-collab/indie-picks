@@ -45,7 +45,11 @@ export function TrackedLink({
       className={className}
       onClick={handleClick}
       target={external ? "_blank" : undefined}
-      rel={external ? "noopener noreferrer sponsored" : undefined}
+      rel={
+        external
+          ? "sponsored nofollow noopener noreferrer"
+          : undefined
+      }
     >
       {children}
     </a>

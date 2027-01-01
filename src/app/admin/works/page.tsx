@@ -28,7 +28,7 @@ type WorkRow = {
 };
 
 type Form = {
-  platform: "Pcolle" | "FC2";
+  platform: "Pcolle" | "FC2" | "MyFans";
   affiliateHtml: string;
   playerHtml: string;
   externalId: string;
@@ -154,7 +154,10 @@ export default function AdminWorksPage() {
   }
 
   useEffect(() => {
-    load().catch((e) => setStatus(e.message));
+    const timer = window.setTimeout(() => {
+      load().catch((e) => setStatus(e.message));
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   function toggleFormGenre(id: string) {
@@ -273,39 +276,49 @@ export default function AdminWorksPage() {
           <select
             value={form.platform}
             onChange={(e) =>
-              set("platform", e.target.value as "Pcolle" | "FC2")
+              set("platform", e.target.value as "Pcolle" | "FC2" | "MyFans")
             }
             style={input}
           >
             <option value="Pcolle">Pcolle</option>
             <option value="FC2">FC2</option>
+            <option value="MyFans">MyFans</option>
           </select>
 
-          <label style={label}>
-            {form.platform === "Pcolle"
-              ? "Pcolle画像リンクHTML"
-              : "FC2紹介用画像リンクHTML"}
-          </label>
-          <textarea
-            value={form.affiliateHtml}
-            onChange={(e) => set("affiliateHtml", e.target.value)}
-            style={{ ...input, minHeight: 120 }}
-          />
-
-          {form.platform === "FC2" ? (
+          {form.platform === "MyFans" ? (
+            <p style={{ color: "#999", fontSize: 12, lineHeight: 1.7 }}>
+              MyFansは公式の商品APIがないため、アフィリエイト管理画面で発行したURLを手動登録します。
+              サムネイルはクリエイターが掲載を許可したものだけを使ってください。商品IDは空欄でも登録できます。
+            </p>
+          ) : (
             <>
-              <label style={label}>FC2プレイヤー埋め込みコード</label>
+              <label style={label}>
+                {form.platform === "Pcolle"
+                  ? "Pcolle画像リンクHTML"
+                  : "FC2紹介用画像リンクHTML"}
+              </label>
               <textarea
-                value={form.playerHtml}
-                onChange={(e) => set("playerHtml", e.target.value)}
-                style={{ ...input, minHeight: 80 }}
+                value={form.affiliateHtml}
+                onChange={(e) => set("affiliateHtml", e.target.value)}
+                style={{ ...input, minHeight: 120 }}
               />
-            </>
-          ) : null}
 
-          <button onClick={autoExtract} style={button}>
-            HTMLから自動入力
-          </button>
+              {form.platform === "FC2" ? (
+                <>
+                  <label style={label}>FC2プレイヤー埋め込みコード</label>
+                  <textarea
+                    value={form.playerHtml}
+                    onChange={(e) => set("playerHtml", e.target.value)}
+                    style={{ ...input, minHeight: 80 }}
+                  />
+                </>
+              ) : null}
+
+              <button onClick={autoExtract} style={button}>
+                HTMLから自動入力
+              </button>
+            </>
+          )}
 
           <div style={twoCols}>
             <Field
@@ -328,7 +341,11 @@ export default function AdminWorksPage() {
           />
 
           <Field
-            labelText="画像URL"
+            labelText={
+              form.platform === "MyFans"
+                ? "画像URL（許可済みサムネイル）"
+                : "画像URL"
+            }
             value={form.imageUrl}
             onChange={(v) => set("imageUrl", v)}
           />
@@ -375,10 +392,9 @@ export default function AdminWorksPage() {
           <button
             onClick={register}
             disabled={
-              !form.externalId ||
               !form.title ||
-              !form.imageUrl ||
-              !form.affiliateUrl
+              !form.affiliateUrl ||
+              (form.platform !== "MyFans" && (!form.externalId || !form.imageUrl))
             }
             style={buttonPink}
           >
