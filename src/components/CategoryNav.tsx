@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 const tabs = [
+  { href: "/sale", label: "セール" },
   { href: "/ranking", label: "人気" },
   { href: "/new", label: "新着" },
   { href: "/free", label: "無料サンプル" },

@@ -30,6 +30,15 @@ type RawWork = {
   review_comment?: string | null;
   updated_at?: string | null;
   price_fetched_at?: string | null;
+  review_count?: number | null;
+  campaign_title?: string | null;
+  sale_starts_at?: string | null;
+  previous_price?: number | null;
+  lowest_price?: number | null;
+  price_dropped_at?: string | null;
+  discount_percent?: number | null;
+  source_rank?: number | null;
+  source_rank_type?: string | null;
   creators: { name: string; slug?: string } | { name: string; slug?: string }[] | null;
   platforms:
     | { name: string; slug: string }
@@ -176,11 +185,20 @@ function toWork(row: RawWork, overrideScore?: number | string | null): Work {
     genres,
     updatedAt: row.updated_at ?? null,
     priceFetchedAt: row.price_fetched_at ?? null,
+    reviewCount: row.review_count ?? null,
+    campaignTitle: row.campaign_title ?? null,
+    saleStartsAt: row.sale_starts_at ?? null,
+    previousPrice: row.previous_price ?? null,
+    lowestPrice: row.lowest_price ?? null,
+    priceDroppedAt: row.price_dropped_at ?? null,
+    discountPercent: row.discount_percent ?? null,
+    sourceRank: row.source_rank ?? null,
+    sourceRankType: row.source_rank_type ?? null,
   };
 }
 
 const WORK_SELECT =
-  "id,slug,title,description,image_url,affiliate_url,price,score,published_at,created_at,updated_at,is_indie,sample_url,sample_embed_url,duration_minutes,floor_slug,rating,list_price,sale_ends_at,review_comment,price_fetched_at,creators(name,slug),platforms(name,slug),work_genres(genres(name,slug))";
+  "id,slug,title,description,image_url,affiliate_url,price,score,published_at,created_at,updated_at,is_indie,sample_url,sample_embed_url,duration_minutes,floor_slug,rating,list_price,sale_ends_at,review_comment,price_fetched_at,review_count,campaign_title,sale_starts_at,previous_price,lowest_price,price_dropped_at,discount_percent,source_rank,source_rank_type,creators(name,slug),platforms(name,slug),work_genres(genres(name,slug))";
 
 const WORK_SELECT_LEGACY =
   "id,slug,title,description,image_url,affiliate_url,price,score,published_at,created_at,is_indie,sample_url,creators(name),platforms(name,slug)";
@@ -192,7 +210,7 @@ async function fetchWorks(query: string): Promise<RawWork[]> {
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    if (!/sample_embed_url|duration_minutes|floor_slug|rating|list_price|sale_ends_at|review_comment|price_fetched_at|work_genres/.test(message)) throw error;
+    if (!/sample_embed_url|duration_minutes|floor_slug|rating|list_price|sale_ends_at|review_comment|price_fetched_at|review_count|campaign_title|sale_starts_at|previous_price|lowest_price|price_dropped_at|discount_percent|source_rank|work_genres/.test(message)) throw error;
     return supabaseFetch<RawWork[]>(
       query.replace("__SELECT__", encodeURIComponent(WORK_SELECT_LEGACY))
     );
@@ -304,7 +322,7 @@ export async function getSampleWorks(limit = 60): Promise<Work[]> {
 }
 
 export async function getWorkSlugs(
-  limit = 5000
+  limit = 20000
 ): Promise<{ slug: string; published_at: string | null; created_at: string; updated_at?: string | null }[]> {
   return withFallback(
     async () => {
@@ -501,6 +519,102 @@ export async function getCatalogWorks(options: {
     );
     return rows.map((row) => toWork(row));
   }, mockFiltered());
+}
+
+export async function getSaleWorks(options: {
+  mode?: "sale" | "today" | "ending";
+  sort?: "discount" | "ending" | "popular";
+  offset?: number;
+  limit?: number;
+}): Promise<Work[]> {
+  const limit = options.limit ?? 24;
+  const offset = options.offset ?? 0;
+  const mode = options.mode ?? "sale";
+  const sort = options.sort ?? (mode === "ending" ? "ending" : "discount");
+
+  const mockSale = () => {
+    const now = Date.now();
+    let works = mockWorks.filter((work) => {
+      const discount = work.discountPercent ?? 0;
+      if (mode === "today") return Boolean(work.priceDroppedAt);
+      if (mode === "ending") {
+        if (!work.saleEndsAt) return false;
+        const end = new Date(work.saleEndsAt).getTime();
+        return end > now && end - now <= 3 * 86400000;
+      }
+      return discount > 0 || Boolean(work.campaignTitle);
+    });
+    works = [...works].sort((a, b) => {
+      if (sort === "ending") {
+        return new Date(a.saleEndsAt ?? 0).getTime() - new Date(b.saleEndsAt ?? 0).getTime();
+      }
+      if (sort === "popular") return b.score - a.score;
+      return (b.discountPercent ?? 0) - (a.discountPercent ?? 0);
+    });
+    return works.slice(offset, offset + limit);
+  };
+
+  return withFallback(async () => {
+    const filters = ["is_active=eq.true"];
+    const now = new Date().toISOString();
+    if (mode === "today") {
+      const start = new Date();
+      start.setHours(0, 0, 0, 0);
+      filters.push(`price_dropped_at=gte.${encodeURIComponent(start.toISOString())}`);
+    } else if (mode === "ending") {
+      const until = new Date(Date.now() + 3 * 86400000).toISOString();
+      filters.push(`sale_ends_at=gte.${encodeURIComponent(now)}`);
+      filters.push(`sale_ends_at=lte.${encodeURIComponent(until)}`);
+    } else {
+      filters.push("discount_percent=gt.0");
+    }
+    const order =
+      sort === "ending"
+        ? "sale_ends_at.asc.nullslast"
+        : sort === "popular"
+          ? "score.desc.nullslast"
+          : "discount_percent.desc.nullslast,score.desc.nullslast";
+    try {
+      const rows = await fetchWorks(
+        `works?select=__SELECT__&${filters.join("&")}&order=${order}&offset=${offset}&limit=${limit}`
+      );
+      return rows.map((row) => toWork(row));
+    } catch {
+      const rows = await fetchWorks(
+        `works?select=__SELECT__&is_active=eq.true&list_price=not.is.null&order=score.desc.nullslast&offset=${offset}&limit=${limit}`
+      );
+      return rows
+        .map((row) => toWork(row))
+        .filter((work) => (work.listPrice ?? 0) > (work.priceYen ?? 0));
+    }
+  }, mockSale());
+}
+
+export async function getWorksByCreatorId(creatorId: string, limit = 24): Promise<Work[]> {
+  return withFallback(async () => {
+    const direct = await fetchWorks(
+      `works?select=__SELECT__&is_active=eq.true&creator_id=eq.${encodeURIComponent(
+        creatorId
+      )}&order=score.desc.nullslast,published_at.desc.nullslast&limit=${limit}`
+    );
+    let extraIds: string[] = [];
+    try {
+      const links = await supabaseFetch<{ work_id: string }[]>(
+        `work_creators?select=work_id&creator_id=eq.${encodeURIComponent(creatorId)}&limit=${limit}`
+      );
+      extraIds = links.map((row) => row.work_id);
+    } catch {
+      extraIds = [];
+    }
+    const extra = extraIds.length
+      ? await fetchWorks(
+          `works?select=__SELECT__&is_active=eq.true&id=in.(${extraIds.join(",")})&limit=${limit}`
+        )
+      : [];
+    const merged = new Map<string, Work>();
+    for (const row of [...direct, ...extra]) merged.set(row.id, toWork(row));
+    return [...merged.values()].slice(0, limit);
+  }, []);
 }
 
 export async function getRelatedWorks(work: Work, limit = 6): Promise<Work[]> {

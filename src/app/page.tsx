@@ -8,9 +8,11 @@ import { CreatorCard } from "@/components/CreatorCard";
 import {
   getLatestWorks,
   getMyFansCreators,
+  getSaleWorks,
   getTopWorks,
   type Work,
 } from "@/lib/supabase";
+import { SaleBadges } from "@/components/SaleBadges";
 import { formatDuration } from "@/lib/sample";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
 
@@ -48,18 +50,20 @@ function VideoCard({
         <p>{work.creator}</p>
         <div className="discoveryMeta">
           <span>{work.price}</span>
-          <b>{work.publishedAt ? work.publishedAt.slice(0, 10) : work.platform}</b>
+          <b>{work.discountPercent ? `${work.discountPercent}%OFF` : work.publishedAt ? work.publishedAt.slice(0, 10) : work.platform}</b>
         </div>
+        <SaleBadges work={work} />
       </div>
     </TrackedLink>
   );
 }
 
 export default async function Home() {
-  const [ranking, latest, myfans] = await Promise.all([
+  const [ranking, latest, myfans, sale] = await Promise.all([
     getTopWorks(12),
     getLatestWorks(12),
     getMyFansCreators(8),
+    getSaleWorks({ mode: "sale", sort: "discount", limit: 8 }),
   ]);
 
   return (
@@ -77,6 +81,24 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      {sale.length ? (
+        <section className="discoveryShelf wrap">
+          <div className="discoveryShelfHead">
+            <div>
+              <p className="kicker">SALE</p>
+              <h2>今買うならセール</h2>
+            </div>
+            <Link href="/sale">セール一覧 →</Link>
+          </div>
+          <p className="shelfNote">割引率、終了までの時間、過去最安値を見て選べます。</p>
+          <div className="videoGrid">
+            {sale.map((work) => (
+              <VideoCard key={work.id} work={work} />
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section className="discoveryShelf wrap">
         <div className="discoveryShelfHead">

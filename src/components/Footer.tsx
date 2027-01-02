@@ -13,6 +13,9 @@ export function Footer() {
           18歳未満の方は閲覧できません。掲載作品の権利は各販売元・クリエイターに帰属します。
         </p>
         <nav className="footerNav" aria-label="フッター">
+          <Link href="/sale">セール中</Link>
+          <Link href="/sale/today">今日の値下げ</Link>
+          <Link href="/sale/ending">終了間近</Link>
           <Link href="/terms">利用規約</Link>
           <Link href="/privacy">プライバシーポリシー</Link>
           <Link href="/about">運営者情報 / お問い合わせ</Link>

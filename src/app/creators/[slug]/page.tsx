@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { WorkCard } from "@/components/WorkCard";
 import { TrackedLink } from "@/components/TrackedLink";
-import { getCreatorBySlug, getWorksByCreatorName } from "@/lib/supabase";
+import { getCreatorBySlug, getWorksByCreatorId, getWorksByCreatorName } from "@/lib/supabase";
 
 export default async function CreatorDetailPage({
   params,
@@ -14,7 +14,8 @@ export default async function CreatorDetailPage({
 
   if (!creator) notFound();
 
-  const works = await getWorksByCreatorName(creator.name, 24);
+  const linked = await getWorksByCreatorId(creator.id, 24);
+  const works = linked.length ? linked : await getWorksByCreatorName(creator.name, 24);
   const platforms = [...new Set(works.map((work) => work.platform))];
 
   return (
