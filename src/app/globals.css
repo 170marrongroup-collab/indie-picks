@@ -185,7 +185,7 @@ button, input, textarea, select { font: inherit; }
 }
 .thumb { aspect-ratio: 4 / 5; }
 .discoveryThumb { aspect-ratio: 4 / 5; }
-.detailVisual { aspect-ratio: 16 / 10; max-height: 280px; border-radius: 22px; }
+.detailVisual { width: 100%; aspect-ratio: 16 / 9; max-height: none; border-radius: 22px; }
 .workImage, .discoveryWorkImage, .detailImage { object-fit: cover; }
 .thumbFallback, .discoveryNoImage {
   height: 100%;
@@ -924,6 +924,37 @@ button, input, textarea, select { font: inherit; }
   font-size: 14px;
 }
 .ctaBlock .primary { width: 100%; }
+.saleTabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 0 18px;
+  padding-bottom: 4px;
+}
+.saleTabs a {
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 12px;
+  background: var(--panel);
+  font-size: 13px;
+  font-weight: 800;
+}
+.saleTabs a.active {
+  background: rgba(255, 61, 110, 0.16);
+  border-color: rgba(255, 61, 110, 0.45);
+}
+.salePage .thumb { aspect-ratio: 16 / 10; }
+.cardBody .badgeRow { margin: 8px 0 0; }
+.cardBody .badge { font-size: 11px; padding: 4px 7px; }
+.cardBody > p:not(.eyebrow) {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+}
+.discoveryWorkBody .badgeRow { margin-top: 8px; }
 
 @media (max-width: 759px) {
   .mobileStickyCta {

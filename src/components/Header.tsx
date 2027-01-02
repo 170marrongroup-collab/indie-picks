@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CategoryNav } from "@/components/CategoryNav";
 
 const desktopLinks = [
+  { href: "/sale", label: "セール" },
   { href: "/ranking", label: "人気" },
   { href: "/new", label: "新着" },
   { href: "/free", label: "無料動画" },
@@ -11,7 +12,7 @@ const desktopLinks = [
 
 const mobileLinks = [
   { href: "/", label: "ホーム" },
-  { href: "/ranking", label: "検索" },
+  { href: "/sale", label: "セール" },
   { href: "/genres", label: "ジャンル" },
   { href: "/ranking", label: "ランキング" },
   { href: "/creators", label: "作者" },

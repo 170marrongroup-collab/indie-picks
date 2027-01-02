@@ -3,11 +3,16 @@ import { getCreators, getWorkSlugs } from "@/lib/supabase";
 import { getGenresWithCounts } from "@/lib/genre-ranking";
 import { absoluteUrl } from "@/lib/site";
 
+export const revalidate = 300;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
 
   const staticPages: MetadataRoute.Sitemap = [
     { url: absoluteUrl("/"), lastModified: now, changeFrequency: "daily", priority: 1 },
+    { url: absoluteUrl("/sale"), lastModified: now, changeFrequency: "hourly", priority: 0.95 },
+    { url: absoluteUrl("/sale/today"), lastModified: now, changeFrequency: "hourly", priority: 0.9 },
+    { url: absoluteUrl("/sale/ending"), lastModified: now, changeFrequency: "hourly", priority: 0.9 },
     { url: absoluteUrl("/ranking"), lastModified: now, changeFrequency: "daily", priority: 0.9 },
     { url: absoluteUrl("/ranking/daily"), lastModified: now, changeFrequency: "daily", priority: 0.9 },
     { url: absoluteUrl("/ranking/weekly"), lastModified: now, changeFrequency: "daily", priority: 0.85 },
@@ -30,7 +35,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const [works, genres, creators] = await Promise.all([
-      getWorkSlugs(5000),
+      getWorkSlugs(20000),
       getGenresWithCounts(),
       getCreators(),
     ]);

@@ -25,6 +25,15 @@ export type Work = {
   genres?: { name: string; slug: string }[];
   updatedAt?: string | null;
   priceFetchedAt?: string | null;
+  reviewCount?: number | null;
+  campaignTitle?: string | null;
+  saleStartsAt?: string | null;
+  previousPrice?: number | null;
+  lowestPrice?: number | null;
+  priceDroppedAt?: string | null;
+  discountPercent?: number | null;
+  sourceRank?: number | null;
+  sourceRankType?: string | null;
 };
 
 export type MockCreator = {
@@ -79,6 +88,16 @@ export const mockWorks: Work[] = [
     listPrice: 2480,
     priceFetchedAt: daysAgo(0),
     creatorSlug: "studio-m",
+    reviewCount: 128,
+    campaignTitle: "冬のセール",
+    saleEndsAt: new Date(Date.now() + 2 * 86400000).toISOString(),
+    previousPrice: 2480,
+    lowestPrice: 1980,
+    priceDroppedAt: daysAgo(0),
+    discountPercent: 20,
+    sourceRank: 3,
+    sourceRankType: "rank",
+    genres: [{ name: "同人", slug: "doujin" }],
   },
   {
     id: "22222222-2222-4222-8222-222222222222",
@@ -169,6 +188,17 @@ export const mockWorks: Work[] = [
     listPrice: 990,
     priceFetchedAt: daysAgo(0),
     creatorSlug: "circle-lumen",
+    reviewCount: 42,
+    rating: 4.3,
+    campaignTitle: "週末セール",
+    saleEndsAt: new Date(Date.now() + 18 * 36e5).toISOString(),
+    previousPrice: 990,
+    lowestPrice: 770,
+    priceDroppedAt: daysAgo(0),
+    discountPercent: 22,
+    sourceRank: 8,
+    sourceRankType: "rank",
+    genres: [{ name: "同人", slug: "doujin" }],
   },
   {
     id: "66666666-6666-4666-8666-666666666666",

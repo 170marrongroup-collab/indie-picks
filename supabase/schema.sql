@@ -568,6 +568,75 @@ alter table public.content_reports add column if not exists created_at timestamp
 
 alter table public.content_reports enable row level security;
 
+-- ---------------------------------------------------------------------------
+-- catalog volume + sale info (idempotent)
+-- ---------------------------------------------------------------------------
+alter table public.works add column if not exists review_count integer;
+alter table public.works add column if not exists campaign_title text;
+alter table public.works add column if not exists sale_starts_at timestamptz;
+alter table public.works add column if not exists previous_price integer;
+alter table public.works add column if not exists lowest_price integer;
+alter table public.works add column if not exists price_dropped_at timestamptz;
+alter table public.works add column if not exists discount_percent integer;
+
+alter table public.creators add column if not exists kind text;
+
+create table if not exists public.work_price_history (
+  id uuid primary key default gen_random_uuid(),
+  work_id uuid not null references public.works(id) on delete cascade,
+  price integer not null,
+  list_price integer,
+  recorded_at timestamptz not null default now()
+);
+
+alter table public.work_price_history add column if not exists id uuid default gen_random_uuid();
+alter table public.work_price_history add column if not exists work_id uuid;
+alter table public.work_price_history add column if not exists price integer;
+alter table public.work_price_history add column if not exists list_price integer;
+alter table public.work_price_history add column if not exists recorded_at timestamptz default now();
+
+create index if not exists work_price_history_work_recorded_idx
+  on public.work_price_history (work_id, recorded_at desc);
+
+create table if not exists public.work_creators (
+  work_id uuid not null references public.works(id) on delete cascade,
+  creator_id uuid not null references public.creators(id) on delete cascade,
+  role text not null default 'creator',
+  primary key (work_id, creator_id, role)
+);
+
+alter table public.work_creators add column if not exists work_id uuid;
+alter table public.work_creators add column if not exists creator_id uuid;
+alter table public.work_creators add column if not exists role text default 'creator';
+
+create index if not exists works_sale_discount_idx
+  on public.works (is_active, discount_percent desc)
+  where discount_percent is not null and discount_percent > 0;
+
+create index if not exists works_sale_ends_idx
+  on public.works (is_active, sale_ends_at)
+  where sale_ends_at is not null;
+
+create index if not exists works_price_dropped_idx
+  on public.works (is_active, price_dropped_at desc)
+  where price_dropped_at is not null;
+
+alter table public.work_price_history enable row level security;
+alter table public.work_creators enable row level security;
+
+drop policy if exists "public read work_creators" on public.work_creators;
+create policy "public read work_creators"
+  on public.work_creators for select
+  to anon, authenticated
+  using (
+    exists (
+      select 1 from public.works w
+      where w.id = work_id and w.is_active = true
+    )
+  );
+
+-- work_price_history: no public read. Sale labels use denormalized works columns.
+
 -- Merge genres that share the same normalized name. Safe to re-run.
 do $$
 declare

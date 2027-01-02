@@ -9,7 +9,10 @@ import { WorkCard } from "@/components/WorkCard";
 import { WorkViewTracker } from "@/components/WorkViewTracker";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { RecordRecent } from "@/components/RecentlyViewed";
-import { storeCtaLabel, discountPercent } from "@/lib/cta";
+import { storeCtaLabel } from "@/lib/cta";
+import { workBlurb } from "@/lib/blurb";
+import { SaleBadges } from "@/components/SaleBadges";
+import { saleCountdown } from "@/lib/sale";
 import { formatDuration } from "@/lib/sample";
 import { absoluteUrl, getSiteUrl } from "@/lib/site";
 import {
@@ -29,7 +32,8 @@ export async function generateMetadata({
 
   const title = `${work.title} | ${work.creator} | ${work.price}`;
   const description =
-    work.note ||
+    work.reviewComment ||
+    workBlurb(work) ||
     `${work.creator}の作品。${work.platform}で${work.price}。公式サンプルと販売ページを確認できます。`;
   const url = absoluteUrl(`/work/${work.slug}`);
   const image = work.imageUrl || `${getSiteUrl()}/opengraph-image.png`;
@@ -96,7 +100,6 @@ export default async function WorkPage({
     getWorksByCreatorName(work.creator, 6),
     getRelatedWorks(work, 6),
   ]);
-  const discount = discountPercent(work.priceYen, work.listPrice);
   const shareUrl = `${absoluteUrl(`/work/${work.slug}`)}?utm_source=x&utm_medium=share&utm_campaign=work`;
   const shareHref = `https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(work.title)}`;
 
@@ -144,8 +147,8 @@ export default async function WorkPage({
             {formatDuration(work.durationMinutes) ? (
               <span className="badge">{formatDuration(work.durationMinutes)}</span>
             ) : null}
-            {discount ? <span className="badge">{discount}%OFF</span> : null}
           </div>
+          <SaleBadges work={work} />
 
           <p className="eyebrow">
             {work.creatorSlug ? (
@@ -156,13 +159,15 @@ export default async function WorkPage({
           </p>
 
           <h1>{work.title}</h1>
-          {work.reviewComment ? <p className="lead">{work.reviewComment}</p> : null}
-          {work.note ? <p className="lead">{work.note}</p> : null}
+          <p className="lead">{workBlurb(work)}</p>
 
           <div className="scoreBox">
             <div>
               <small>価格（税込）</small>
               <strong style={{ fontSize: 18 }}>{work.price}</strong>
+              {work.listPrice && work.priceYen && work.listPrice > work.priceYen ? (
+                <small>定価 ¥{work.listPrice.toLocaleString("ja-JP")}</small>
+              ) : null}
             </div>
             {work.publishedAt ? (
               <div>
@@ -173,7 +178,10 @@ export default async function WorkPage({
             {work.rating ? (
               <div>
                 <small>評価</small>
-                <strong style={{ fontSize: 16 }}>{work.rating}</strong>
+                <strong style={{ fontSize: 16 }}>
+                  {work.rating}
+                  {work.reviewCount ? ` / ${work.reviewCount}件` : ""}
+                </strong>
               </div>
             ) : null}
           </div>
@@ -193,7 +201,9 @@ export default async function WorkPage({
             最終確認日: {work.priceFetchedAt || work.updatedAt
               ? (work.priceFetchedAt || work.updatedAt || "").slice(0, 10)
               : "販売ページで確認"}
+            {work.campaignTitle ? ` / ${work.campaignTitle}` : ""}
             {work.saleEndsAt ? ` / セール終了 ${work.saleEndsAt.slice(0, 10)}` : ""}
+            {saleCountdown(work.saleEndsAt) ? `（${saleCountdown(work.saleEndsAt)}）` : ""}
             。価格は税込です。最新の価格・販売状況は販売ページでご確認ください。
           </p>
           <div className="heroActions">

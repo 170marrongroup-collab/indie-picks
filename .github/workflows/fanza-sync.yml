@@ -2,8 +2,24 @@ name: FANZA Auto Sync
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "incremental = 定期更新 / backfill = まとめ取り込み"
+        type: choice
+        options:
+          - incremental
+          - backfill
+        default: incremental
+      pages:
+        description: "フロア×並び順ごとのページ数（1ページ最大100件）"
+        type: string
+        default: ""
+      max_items:
+        description: "この実行で処理する最大件数"
+        type: string
+        default: ""
   schedule:
-    - cron: "17 */3 * * *"
+    - cron: "17 */2 * * *"
 
 permissions:
   contents: read
@@ -11,7 +27,7 @@ permissions:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 55
 
     steps:
       - name: Checkout
@@ -28,8 +44,12 @@ jobs:
           DMM_AFFILIATE_ID: ${{ secrets.DMM_AFFILIATE_ID }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-          FANZA_SYNC_HITS: "50"
+          FANZA_SYNC_MODE: ${{ github.event.inputs.mode || 'incremental' }}
+          FANZA_SYNC_HITS: "100"
           FANZA_SYNC_OFFSET: "1"
-          FANZA_SYNC_SORT: "date"
+          FANZA_SYNC_PAGES: ${{ github.event.inputs.pages }}
+          FANZA_SYNC_MAX_ITEMS: ${{ github.event.inputs.max_items }}
+          FANZA_SYNC_SORTS: "date,rank,review"
           FANZA_SYNC_FLOORS: "doujin:digital_doujin,digital:videoa,digital:videoc"
+          FANZA_SYNC_INTERVAL_MS: "1100"
         run: node scripts/sync-fanza.mjs
