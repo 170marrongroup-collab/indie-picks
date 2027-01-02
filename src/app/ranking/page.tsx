@@ -2,13 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { WorkCard } from "@/components/WorkCard";
 import { PcolleRanking } from "@/components/PcolleRanking";
-import { getTopWorks } from "@/lib/supabase";
+import { getCatalogWorks } from "@/lib/supabase";
+import { SearchFilters } from "@/components/SearchFilters";
+import { absoluteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "人気作品ランキング",
   description:
     "H-ITの人気作品ランキング。日間・週間・月間、価格帯、サンプルあり作品から探せます。",
-  alternates: { canonical: "https://h-item.net/ranking" },
+  alternates: { canonical: absoluteUrl("/ranking") },
 };
 
 const menus = [
@@ -20,8 +22,28 @@ const menus = [
   { href: "/sample", label: "サンプルあり", sub: "公式サンプルがある作品" },
 ];
 
-export default async function Page() {
-  const works = await getTopWorks(12);
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const q = typeof params.q === "string" ? params.q : "";
+  const store = typeof params.store === "string" ? params.store : "";
+  const price = typeof params.price === "string" ? Number(params.price) : undefined;
+  const sample = params.sample === "1";
+  const sort = params.sort === "new" || params.sort === "price" ? params.sort : "score";
+  const page = Math.max(1, Number(params.page ?? 1) || 1);
+  const limit = 24;
+  const works = await getCatalogWorks({
+    q,
+    platform: store || undefined,
+    maxPrice: Number.isFinite(price) ? price : undefined,
+    sampleOnly: sample,
+    sort,
+    offset: (page - 1) * limit,
+    limit,
+  });
 
   return (
     <main className="wrap page">
@@ -30,6 +52,15 @@ export default async function Page() {
       <p className="lead">
         期間・価格・サンプルの有無から、気になる作品を探せます。
       </p>
+      <SearchFilters
+        defaults={{
+          q,
+          store,
+          price: typeof params.price === "string" ? params.price : "",
+          sample: sample ? "1" : "",
+          sort,
+        }}
+      />
 
       <div className="ranking-menu-grid">
         {menus.map((item) => (
@@ -53,6 +84,22 @@ export default async function Page() {
         ) : (
           <p className="lead">ランキング対象の作品を準備中です。</p>
         )}
+        {works.length >= limit ? (
+          <p style={{ marginTop: 18 }}>
+            <a
+              href={`/ranking?${new URLSearchParams({
+                ...(q ? { q } : {}),
+                ...(store ? { store } : {}),
+                ...(typeof params.price === "string" ? { price: params.price } : {}),
+                ...(sample ? { sample: "1" } : {}),
+                ...(sort !== "score" ? { sort } : {}),
+                page: String(page + 1),
+              }).toString()}`}
+            >
+              もっと見る
+            </a>
+          </p>
+        ) : null}
       </section>
 
       <section className="discoveryShelf">

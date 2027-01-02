@@ -25,24 +25,22 @@ export default async function CreatorsPage() {
         </div>
       </section>
 
-      <section className="creatorHubSection wrap">
-        <div className="discoveryShelfHead">
-          <div>
-            <p className="kicker">MYFANS</p>
-            <h2>MyFansクリエイター</h2>
+      {myfans.length ? (
+        <section className="creatorHubSection wrap">
+          <div className="discoveryShelfHead">
+            <div>
+              <p className="kicker">MYFANS</p>
+              <h2>MyFansクリエイター</h2>
+            </div>
           </div>
-        </div>
-        <p className="shelfNote">【PR】リンク先はアフィリエイト広告です。</p>
-        {myfans.length ? (
+          <p className="shelfNote">【PR】リンク先はアフィリエイト広告です。</p>
           <div className="creatorVideoGrid">
             {myfans.map((creator, index) => (
               <CreatorCard key={creator.id} creator={creator} rank={index + 1} />
             ))}
           </div>
-        ) : (
-          <div className="creatorEmpty">MyFansクリエイターを準備中です。</div>
-        )}
-      </section>
+        </section>
+      ) : null}
 
       <section className="creatorHubSection wrap">
         <div className="discoveryShelfHead">

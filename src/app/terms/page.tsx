@@ -11,7 +11,7 @@ export default function TermsPage() {
       <p className="kicker">TERMS</p>
       <h1>利用規約</h1>
       <p className="lead">
-        本規約は、H-IT（H-ITEM TREND、以下「当サイト」）の利用条件を定めるものです。
+        本規約は、H-IT（H-ITEM TREND、以下「当サイト」）の利用条件を定めるものです。制定日: 2026年8月30日
       </p>
 
       <section>

@@ -504,3 +504,104 @@ create index if not exists works_sample_score_idx
 
 create index if not exists creators_platform_featured_idx
   on public.creators (platform_slug, is_featured, is_active);
+
+-- ---------------------------------------------------------------------------
+-- review follow-up additions (idempotent)
+-- ---------------------------------------------------------------------------
+alter table public.works add column if not exists rating numeric;
+alter table public.works add column if not exists list_price integer;
+alter table public.works add column if not exists sale_ends_at timestamptz;
+alter table public.works add column if not exists review_comment text;
+alter table public.works add column if not exists price_fetched_at timestamptz;
+alter table public.works add column if not exists last_seen_at timestamptz;
+alter table public.works add column if not exists sale_ended boolean default false;
+
+alter table public.click_events add column if not exists utm_source text;
+alter table public.click_events add column if not exists utm_medium text;
+alter table public.click_events add column if not exists utm_campaign text;
+alter table public.click_events add column if not exists landing_path text;
+alter table public.click_events add column if not exists creator_id uuid;
+
+alter table public.click_events alter column work_id drop not null;
+
+alter table public.click_events drop constraint if exists click_events_source_check;
+alter table public.click_events
+  add constraint click_events_source_check
+  check (source in ('detail', 'affiliate', 'view'));
+
+create table if not exists public.platform_earnings (
+  id uuid primary key default gen_random_uuid(),
+  month date not null,
+  platform text not null,
+  amount_yen integer not null default 0,
+  note text,
+  created_at timestamptz not null default now(),
+  unique (month, platform)
+);
+
+alter table public.platform_earnings add column if not exists id uuid default gen_random_uuid();
+alter table public.platform_earnings add column if not exists month date;
+alter table public.platform_earnings add column if not exists platform text;
+alter table public.platform_earnings add column if not exists amount_yen integer default 0;
+alter table public.platform_earnings add column if not exists note text;
+alter table public.platform_earnings add column if not exists created_at timestamptz default now();
+
+alter table public.platform_earnings enable row level security;
+
+create table if not exists public.content_reports (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null,
+  name text,
+  email text,
+  work_url text,
+  message text not null,
+  created_at timestamptz not null default now()
+);
+
+alter table public.content_reports add column if not exists id uuid default gen_random_uuid();
+alter table public.content_reports add column if not exists kind text;
+alter table public.content_reports add column if not exists name text;
+alter table public.content_reports add column if not exists email text;
+alter table public.content_reports add column if not exists work_url text;
+alter table public.content_reports add column if not exists message text;
+alter table public.content_reports add column if not exists created_at timestamptz default now();
+
+alter table public.content_reports enable row level security;
+
+-- Merge genres that share the same normalized name. Safe to re-run.
+do $$
+declare
+  rec record;
+  keep_id uuid;
+  drop_id uuid;
+begin
+  for rec in
+    select lower(trim(name)) as norm
+    from public.genres
+    where name is not null
+    group by lower(trim(name))
+    having count(*) > 1
+  loop
+    select id into keep_id
+    from public.genres
+    where lower(trim(name)) = rec.norm
+    order by created_at nulls last, id
+    limit 1;
+
+    for drop_id in
+      select id
+      from public.genres
+      where lower(trim(name)) = rec.norm
+        and id <> keep_id
+    loop
+      insert into public.work_genres (work_id, genre_id)
+      select work_id, keep_id
+      from public.work_genres
+      where genre_id = drop_id
+      on conflict do nothing;
+
+      delete from public.work_genres where genre_id = drop_id;
+      delete from public.genres where id = drop_id;
+    end loop;
+  end loop;
+end $$;

@@ -1,13 +1,15 @@
 import type { MetadataRoute } from "next";
+import { getSiteUrl } from "@/lib/site";
 
 export default function robots(): MetadataRoute.Robots {
+  const site = getSiteUrl();
   return {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/admin", "/admin-login", "/api/admin", "/api/click"],
+      disallow: ["/admin", "/admin-login", "/api/admin", "/api/click", "/api/report"],
     },
-    sitemap: "https://h-item.net/sitemap.xml",
-    host: "https://h-item.net",
+    sitemap: `${site}/sitemap.xml`,
+    host: site,
   };
 }

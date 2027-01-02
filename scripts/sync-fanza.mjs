@@ -329,6 +329,9 @@ async function upsertWork(platformId, item, rank, sort, floor) {
   const publishedAt = parseDate(item.date);
   const sampleUrl = sampleOf(item);
   const price = parsePrice(item?.prices?.price);
+  const listPrice = parsePrice(item?.prices?.list_price) ?? price;
+  const ratingRaw = Number(item?.review?.average);
+  const rating = Number.isFinite(ratingRaw) && ratingRaw > 0 ? ratingRaw : null;
   const imageUrl = imageOf(item);
   const affiliateUrl = item.affiliateURL || item.URL || null;
   const descriptionParts = [];
@@ -354,34 +357,60 @@ async function upsertWork(platformId, item, rank, sort, floor) {
     affiliate: 0,
   });
 
-  const rows = await supabase("works?on_conflict=slug", {
-    method: "POST",
-    headers: { Prefer: "resolution=merge-duplicates,return=representation" },
-    body: JSON.stringify([
-      {
-        platform_id: platformId,
-        creator_id: creatorId,
-        external_id: contentId,
-        slug,
-        title,
-        description: descriptionParts.join("\n") || null,
-        image_url: imageUrl,
-        affiliate_url: affiliateUrl,
-        sample_url: sampleUrl,
-        sample_embed_url: sampleUrl,
-        duration_minutes: durationOf(item),
-        floor_slug: floor,
-        price,
-        score,
-        source_rank: rank,
-        source_rank_type: sort,
-        published_at: publishedAt,
-        is_active: true,
-        is_indie: floor === "videoc",
-        imported_manually: false,
-      },
-    ]),
-  });
+  const payload = {
+    platform_id: platformId,
+    creator_id: creatorId,
+    external_id: contentId,
+    slug,
+    title,
+    description: descriptionParts.join("\n") || null,
+    image_url: imageUrl,
+    affiliate_url: affiliateUrl,
+    sample_url: sampleUrl,
+    sample_embed_url: sampleUrl,
+    duration_minutes: durationOf(item),
+    floor_slug: floor,
+    price,
+    list_price: listPrice,
+    rating,
+    score,
+    source_rank: rank,
+    source_rank_type: sort,
+    published_at: publishedAt,
+    is_active: true,
+    sale_ended: false,
+    last_seen_at: new Date().toISOString(),
+    price_fetched_at: new Date().toISOString(),
+    is_indie: floor === "videoc",
+    imported_manually: false,
+  };
+
+  let rows;
+  try {
+    rows = await supabase("works?on_conflict=slug", {
+      method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+      body: JSON.stringify([payload]),
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (!/list_price|rating|sale_ended|last_seen_at|price_fetched_at/.test(message)) {
+      throw error;
+    }
+    const {
+      list_price: _listPrice,
+      rating: _rating,
+      sale_ended: _saleEnded,
+      last_seen_at: _lastSeen,
+      price_fetched_at: _priceFetched,
+      ...legacy
+    } = payload;
+    rows = await supabase("works?on_conflict=slug", {
+      method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+      body: JSON.stringify([legacy]),
+    });
+  }
 
   const work = rows?.[0];
   if (!work?.id) return null;
@@ -414,7 +443,7 @@ async function recalculateScores() {
   const map = new Map();
   for (const click of clicks ?? []) {
     const current = map.get(click.work_id) ?? { detail: 0, affiliate: 0 };
-    if (click.source === "detail") current.detail += 1;
+    if (click.source === "detail" || click.source === "view") current.detail += 1;
     if (click.source === "affiliate") current.affiliate += 1;
     map.set(click.work_id, current);
   }
@@ -532,12 +561,76 @@ async function main() {
     }
   }
 
+  const hidden = await hideMissingFanzaWorks(platform.id);
   const scored = await recalculateScores();
   const ranked = await rebuildDailyRankings(scored);
 
   console.log(
-    `[fanza-sync] done imported=${imported} scored=${scored.length} daily_rankings=${ranked}`
+    `[fanza-sync] done imported=${imported} hidden=${hidden} scored=${scored.length} daily_rankings=${ranked}`
   );
+}
+
+async function hideMissingFanzaWorks(platformId) {
+  const staleBefore = new Date(Date.now() - 2 * 86400000).toISOString();
+  let rows = [];
+  try {
+    rows = await supabase(
+      `works?select=id,external_id,floor_slug&platform_id=eq.${encodeURIComponent(
+        platformId
+      )}&imported_manually=eq.false&is_active=eq.true&or=(last_seen_at.is.null,last_seen_at.lt.${encodeURIComponent(
+        staleBefore
+      )})&limit=20`
+    );
+  } catch (error) {
+    console.warn(`[fanza-sync] skip sale-end check: ${error.message}`);
+    return 0;
+  }
+
+  let hidden = 0;
+  for (const work of rows ?? []) {
+    const cid = String(work.external_id || "").trim();
+    if (!cid) continue;
+    const floor = work.floor_slug || "digital_doujin";
+    const service = floor === "digital_doujin" ? "doujin" : "digital";
+    try {
+      const params = new URLSearchParams({
+        api_id: env("DMM_API_ID"),
+        affiliate_id: env("DMM_AFFILIATE_ID"),
+        site: env("FANZA_SYNC_SITE") || "FANZA",
+        service,
+        floor,
+        cid,
+        hits: "1",
+        output: "json",
+      });
+      const response = await fetch(`${API_ENDPOINT}?${params.toString()}`, {
+        headers: { Accept: "application/json" },
+      });
+      const json = await response.json();
+      const items = Array.isArray(json?.result?.items) ? json.result.items : [];
+      if (!items.length) {
+        await supabase(`works?id=eq.${encodeURIComponent(work.id)}`, {
+          method: "PATCH",
+          headers: { Prefer: "return=minimal" },
+          body: JSON.stringify({ is_active: false, sale_ended: true }),
+        });
+        hidden += 1;
+      } else {
+        await supabase(`works?id=eq.${encodeURIComponent(work.id)}`, {
+          method: "PATCH",
+          headers: { Prefer: "return=minimal" },
+          body: JSON.stringify({
+            last_seen_at: new Date().toISOString(),
+            is_active: true,
+            sale_ended: false,
+          }),
+        });
+      }
+    } catch (error) {
+      console.warn(`[fanza-sync] sale-end check failed (${cid}): ${error.message}`);
+    }
+  }
+  return hidden;
 }
 
 main().catch((error) => {

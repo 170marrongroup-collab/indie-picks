@@ -48,12 +48,12 @@ function shortPlatform(name: string, slug: string) {
   return name;
 }
 
-function mockFreeSamples(limit: number): FreeSampleWork[] {
+function mockFreeSamples(limit: number, offset = 0): FreeSampleWork[] {
   return mockWorksSortedByScore()
     .filter((work): work is typeof work & { sampleUrl: string } =>
       Boolean(work.sampleUrl)
     )
-    .slice(0, limit)
+    .slice(offset, offset + limit)
     .map((work) => ({
       id: work.id,
       slug: work.slug,
@@ -70,10 +70,11 @@ function mockFreeSamples(limit: number): FreeSampleWork[] {
 }
 
 export async function getFreeSampleWorks(
-  limit = 12
+  limit = 12,
+  offset = 0
 ): Promise<FreeSampleWork[]> {
   if (!hasPublicSupabase() || !url || !key) {
-    return mockFreeSamples(limit);
+    return process.env.NODE_ENV !== "production" ? mockFreeSamples(limit, offset) : [];
   }
 
   try {
@@ -85,7 +86,7 @@ export async function getFreeSampleWorks(
       `&is_active=eq.true` +
       `&sample_url=not.is.null` +
       `&order=score.desc.nullslast,created_at.desc` +
-      `&limit=${limit}`;
+      `&offset=${offset}&limit=${limit}`;
 
     const response = await fetch(
       `${url.replace(/\/$/, "")}/rest/v1/${path}`,
@@ -95,7 +96,7 @@ export async function getFreeSampleWorks(
           Authorization: `Bearer ${key}`,
           Accept: "application/json",
         },
-        cache: "no-store",
+        next: { revalidate: 300 },
       }
     );
 
@@ -109,7 +110,7 @@ export async function getFreeSampleWorks(
           `&is_active=eq.true` +
           `&sample_url=not.is.null` +
           `&order=score.desc.nullslast,created_at.desc` +
-          `&limit=${limit}`;
+          `&offset=${offset}&limit=${limit}`;
         const fallback = await fetch(
           `${url.replace(/\/$/, "")}/rest/v1/${fallbackPath}`,
           {
@@ -118,7 +119,7 @@ export async function getFreeSampleWorks(
               Authorization: `Bearer ${key}`,
               Accept: "application/json",
             },
-            cache: "no-store",
+            next: { revalidate: 300 },
           }
         );
         if (!fallback.ok) {

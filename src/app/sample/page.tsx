@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { SeoWorkGrid } from "@/components/SeoWorkGrid";
 import { getSampleWorks } from "@/lib/supabase";
+import { absoluteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "サンプルありの人気作品",
   description: "公式サンプルがある個人・同人作品をH-IT SCORE順に紹介。購入前に確認しやすい作品を探せます。",
-  alternates: { canonical: "https://h-item.net/sample" },
+  alternates: { canonical: absoluteUrl("/sample") },
 };
 
 export default async function Page() {

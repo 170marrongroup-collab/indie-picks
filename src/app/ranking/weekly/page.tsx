@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { SeoWorkGrid } from "@/components/SeoWorkGrid";
 import { getWorksByPeriod } from "@/lib/supabase";
+import { absoluteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "週間人気作品ランキング",
   description: "直近7日間の個人・同人作品をH-IT SCORE順に紹介。今週の注目作品を探せます。",
-  alternates: { canonical: "https://h-item.net/ranking/weekly" },
+  alternates: { canonical: absoluteUrl("/ranking/weekly") },
 };
 
 export default async function Page() {

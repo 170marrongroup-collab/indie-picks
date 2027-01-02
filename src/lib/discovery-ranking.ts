@@ -44,7 +44,7 @@ type RawWork = {
 
 type ClickRow = {
   work_id: string;
-  source: "detail" | "affiliate";
+  source: "detail" | "affiliate" | "view";
   created_at: string;
 };
 
@@ -81,7 +81,7 @@ async function supabase<T>(path: string): Promise<T> {
         Authorization: `Bearer ${secret}`,
         Accept: "application/json",
       },
-      cache: "no-store",
+      next: { revalidate: 300 },
     }
   );
 
@@ -221,7 +221,7 @@ async function loadDiscoveryShelves(
 
     const created = new Date(click.created_at);
 
-    if (click.source === "detail") {
+    if (click.source === "detail" || click.source === "view") {
       current.detail30 += 1;
       if (created >= since7) {
         current.detail7 += 1;

@@ -5,14 +5,23 @@ import { SamplePlayer } from "@/components/SamplePlayer";
 import { PcolleRanking } from "@/components/PcolleRanking";
 import { getFreeSampleWorks } from "@/lib/free-samples";
 import { formatDuration } from "@/lib/sample";
+import { absoluteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "無料サンプル動画",
   description: "FANZA公式サンプルなど、許可された無料サンプル動画をまとめて探せます。",
+  alternates: { canonical: absoluteUrl("/free") },
 };
 
-export default async function FreeSamplePage() {
-  const works = await getFreeSampleWorks(50);
+export default async function FreeSamplePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const page = Math.max(1, Number(params.page ?? 1) || 1);
+  const limit = 12;
+  const works = await getFreeSampleWorks(limit, (page - 1) * limit);
 
   return (
     <main className="wrap page">
@@ -39,7 +48,7 @@ export default async function FreeSamplePage() {
                     sizes="(max-width: 700px) 100vw, 320px"
                     className="discoveryWorkImage"
                   />
-                  <span className="rankPill">#{index + 1}</span>
+                  <span className="rankPill">#{(page - 1) * limit + index + 1}</span>
                   <span className="contentPill">SAMPLE</span>
                   <span className="sourcePill">{work.platform}</span>
                 </div>
@@ -48,7 +57,7 @@ export default async function FreeSamplePage() {
                   <p>{work.creator}</p>
                   <div className="discoveryMeta">
                     <span>{formatDuration(work.durationMinutes) ?? "公式サンプル"}</span>
-                    <b>{work.score}</b>
+                    <b>{work.platform}</b>
                   </div>
                 </div>
               </TrackedLink>
@@ -61,6 +70,12 @@ export default async function FreeSamplePage() {
           <strong>無料サンプル作品を準備中</strong>
         </div>
       )}
+
+      {works.length >= limit ? (
+        <p style={{ marginTop: 18 }}>
+          <a href={`/free?page=${page + 1}`}>もっと見る</a>
+        </p>
+      ) : null}
 
       <section className="discoveryShelf">
         <div className="discoveryShelfHead">

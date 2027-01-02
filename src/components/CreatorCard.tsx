@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SensitiveThumb } from "@/components/SensitiveThumb";
+import { TrackedLink } from "@/components/TrackedLink";
 import type { Creator } from "@/lib/supabase";
 
 export function CreatorCard({
@@ -34,17 +35,18 @@ export function CreatorCard({
       </Link>
       <div className="creatorVideoBody">
         <h3>{creator.name}</h3>
-        <p>{creator.description ?? "紹介文は準備中です。"}</p>
+        {creator.description ? <p>{creator.description}</p> : null}
         <div className="creatorVideoActions">
           <Link href={`/creators/${creator.slug}`}>プロフィール</Link>
           {creator.affiliateUrl ? (
-            <a
+            <TrackedLink
+              creatorId={creator.id}
+              source="affiliate"
               href={creator.affiliateUrl}
-              target="_blank"
-              rel="sponsored nofollow noopener noreferrer"
+              external
             >
               【PR】ページを見る
-            </a>
+            </TrackedLink>
           ) : null}
         </div>
       </div>
